@@ -641,6 +641,29 @@ KITTY_EOF
   if [[ "$(systemd-detect-virt 2>/dev/null)" == "oracle" && -f "/home/$KAN_USER/.config/macshell/env" ]]; then
     printf '\n# VirtualBox: pakai llvmpipe (EGL VMSVGA tidak bisa membuat surface)\nexport LIBGL_ALWAYS_SOFTWARE=1\n' >> "/home/$KAN_USER/.config/macshell/env"
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macshell/env"
+
+    # VirtualBox merender di CPU: matikan fitur MacShell yang paling berat
+    install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
+      "/home/$KAN_USER/.config/macdock" "/home/$KAN_USER/.config/macbar"
+    HOME="/home/$KAN_USER" python3 - <<'PY'
+import json, os
+home = os.environ["HOME"]
+def merge(path, data):
+    cur = {}
+    try:
+        with open(path) as f:
+            cur = json.load(f)
+    except Exception:
+        pass
+    cur.update(data)
+    with open(path, "w") as f:
+        json.dump(cur, f, indent=2)
+merge(home + "/.config/macdock/settings.json",
+      {"windowCapture": False, "showThumbs": False, "magnificationEnabled": False})
+merge(home + "/.config/macbar/settings.json",
+      {"glassRealtime": False, "reduceMotion": True})
+PY
+    chown -R "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macdock" "/home/$KAN_USER/.config/macbar"
   fi
 
   if [[ -f "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" ]]; then
