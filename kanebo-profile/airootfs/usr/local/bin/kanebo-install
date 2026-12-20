@@ -634,7 +634,7 @@ KITTY_EOF
   # About window MacShell: latar 97% opaque -> transparan (blur dari Hyprland)
   ABOUT_QML="/home/$KAN_USER/.config/quickshell/MacShell/AboutApp.qml"
   if [[ -f "$ABOUT_QML" ]]; then
-    sed -i 's/0\.17, 0\.17, 0\.18, 0\.97/0.17, 0.17, 0.18, 0.62/; s/0\.88, 0\.87, 0\.86, 0\.97/0.88, 0.87, 0.86, 0.75/' "$ABOUT_QML"
+    sed -i 's/0\.17, 0\.17, 0\.18, 0\.97/0.17, 0.17, 0.18, 0.35/; s/0\.88, 0\.87, 0\.86, 0\.97/0.88, 0.87, 0.86, 0.55/' "$ABOUT_QML"
   fi
 
   # VirtualBox (VMSVGA) tidak bisa membuat EGL surface untuk Qt: paksa software renderer
