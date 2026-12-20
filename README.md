@@ -75,6 +75,10 @@ sha256sum kanebo-linux-x86-64.iso
    ```
 3. Follow the wizard: choose the disk, installation mode, hostname, user & password, timezone/locale, then the desired desktop.
 4. Reboot when finished.
+5. After the first boot (and regularly), update the rolling system:
+   ```bash
+   sudo pacman -Syu
+   ```
 
 ## License
 
