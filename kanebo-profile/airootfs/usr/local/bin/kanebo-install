@@ -636,6 +636,12 @@ KITTY_EOF
     sed -i 's/0\.17, 0\.17, 0\.18, 0\.97/0.17, 0.17, 0.18, 0.62/; s/0\.88, 0\.87, 0\.86, 0\.97/0.88, 0.87, 0.86, 0.75/' "$ABOUT_QML"
   fi
 
+  # VirtualBox (VMSVGA) tidak bisa membuat EGL surface untuk Qt: paksa software renderer
+  if [[ "$(systemd-detect-virt 2>/dev/null)" == "oracle" && -f "/home/$KAN_USER/.config/macshell/env" ]]; then
+    printf '\n# VirtualBox: Qt Quick software renderer\nexport QT_QUICK_BACKEND=software\n' >> "/home/$KAN_USER/.config/macshell/env"
+    chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macshell/env"
+  fi
+
   if [[ -f "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" ]]; then
     cat >> "/home/$KAN_USER/.config/hypr/hyprland.lua" <<'WALL_EOF'
 
