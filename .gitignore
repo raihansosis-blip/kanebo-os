@@ -5,6 +5,11 @@ out/
 *.iso.sha256
 *.iso.sig
 
+# Local build profile (tidak dipublikasikan di repo)
+kanebo-profile/
+
 # Generated at build time / local secrets
-kanebo-profile/airootfs/etc/pacman.d/gnupg/
+**/gnupg/
+private-keys-v1.d/
+secring.gpg
 *.log

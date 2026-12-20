@@ -1,6 +1,0 @@
-NAME="Kanebo Rolling"
-PRETTY_NAME="Kanebo Rolling"
-ID=kanebo
-ID_LIKE=arch
-BUILD_ID=rolling
-ANSI_COLOR="38;2;23;147;209"

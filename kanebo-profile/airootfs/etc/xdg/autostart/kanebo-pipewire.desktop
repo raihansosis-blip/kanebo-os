@@ -1,5 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Kanebo PipeWire Startup
-Exec=/usr/local/bin/kanebo-pipewire-init.sh
-NoDisplay=true

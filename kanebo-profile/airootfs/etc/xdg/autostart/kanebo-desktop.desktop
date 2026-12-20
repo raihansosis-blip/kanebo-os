@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Kanebo Desktop Manager
-Exec=pcmanfm-qt --desktop
-OnlyShowIn=LXQt;
-NoDisplay=true
