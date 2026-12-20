@@ -132,7 +132,7 @@ case "$DESKTOP_CHOICE" in
       bluez bluez-utils inotify-tools \
       inter-font noto-fonts noto-fonts-emoji papirus-icon-theme ttf-dejavu \
       rsync jq python python-numpy playerctl kitty zenity wtype ffmpeg imagemagick fastfetch curl \
-      power-profiles-daemon sddm uwsm"
+      power-profiles-daemon firefox sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   *)
@@ -299,15 +299,25 @@ if [[ -n "$EFI_PART" ]]; then
 fi
 
 echo ">>> Menginstal sistem dasar + $DESKTOP_NAME ..."
-BASE_PKGS="base linux linux-firmware sudo networkmanager ca-certificates grub \
-  vim nano man-db bash-completion base-devel git os-prober pciutils \
-  pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils"
+BASE_PKGS="base linux linux-firmware sudo networkmanager wpa_supplicant ca-certificates grub \
+  vim nano less man-db bash-completion base-devel git os-prober pciutils \
+  pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils \
+  zram-generator"
+
+# Microcode CPU (memperbaiki bug keamanan/stabilitas CPU)
+if grep -q GenuineIntel /proc/cpuinfo; then
+  UCODE_PKGS="intel-ucode"
+elif grep -q AuthenticAMD /proc/cpuinfo; then
+  UCODE_PKGS="amd-ucode"
+else
+  UCODE_PKGS=""
+fi
 
 if [[ "$BOOT_MODE" == "UEFI" ]]; then
   BASE_PKGS="$BASE_PKGS efibootmgr dosfstools"
 fi
 
-pacstrap -K /mnt $BASE_PKGS $DESKTOP_PKGS $GPU_PKGS
+pacstrap -K /mnt $BASE_PKGS $DESKTOP_PKGS $GPU_PKGS $UCODE_PKGS
 
 echo ">>> Menginstal kanebo-fetch..."
 mkdir -p /mnt/usr/local/bin /mnt/etc/profile.d
@@ -407,6 +417,15 @@ chmod 440 /etc/sudoers.d/10-wheel
 
 systemctl enable NetworkManager
 systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
+systemctl enable systemd-timesyncd
+systemctl enable fstrim.timer
+
+# zram sebagai swap (berguna di mesin RAM kecil)
+cat > /etc/systemd/zram-generator.conf <<'ZRAM_EOF'
+[zram0]
+zram-size = min(ram / 2, 4096)
+compression-algorithm = zstd
+ZRAM_EOF
 
 if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" ]]; then
   systemctl enable sddm
