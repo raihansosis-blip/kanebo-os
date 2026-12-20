@@ -131,8 +131,8 @@ case "$DESKTOP_CHOICE" in
       libnotify brightnessctl upower \
       bluez bluez-utils inotify-tools \
       inter-font noto-fonts noto-fonts-emoji papirus-icon-theme ttf-dejavu \
-      rsync jq python python-numpy playerctl kitty zenity wtype ffmpeg imagemagick fastfetch \
-      sddm uwsm"
+      rsync jq python python-numpy playerctl kitty zenity wtype ffmpeg imagemagick fastfetch curl \
+      power-profiles-daemon sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   *)
@@ -140,6 +140,15 @@ case "$DESKTOP_CHOICE" in
     exit 1
     ;;
 esac
+
+# Opsi tambahan khusus desktop Hyprland + MacShell
+ENABLE_BT="n"
+if [[ "$DESKTOP_CHOICE" == "3" ]]; then
+  printf "Aktifkan Bluetooth? [Y/n]: "
+  read -r KAN_BT
+  KAN_BT="${KAN_BT:-y}"
+  [[ "${KAN_BT,,}" == "y" ]] && ENABLE_BT="y"
+fi
 
 echo
 echo ">>> Boot mode: $BOOT_MODE"
@@ -334,6 +343,7 @@ genfstab -U /mnt > /mnt/etc/fstab
   printf 'KAN_LOCALE=%q\n' "$KAN_LOCALE"
   printf 'DESKTOP_CHOICE=%q\n' "$DESKTOP_CHOICE"
   printf 'DESKTOP_NAME=%q\n' "$DESKTOP_NAME"
+  printf 'ENABLE_BT=%q\n' "$ENABLE_BT"
   printf 'INSTALL_MODE=%q\n' "$INSTALL_MODE"
   printf 'INSTALL_MODE_NAME=%q\n' "$INSTALL_MODE_NAME"
   printf 'BOOT_MODE=%q\n' "$BOOT_MODE"
@@ -353,6 +363,10 @@ fi
 if [[ -f /usr/share/backgrounds/kanebo.jpg ]]; then
   install -d -m 755 /mnt/usr/share/backgrounds
   cp -f /usr/share/backgrounds/kanebo.jpg /mnt/usr/share/backgrounds/kanebo.jpg
+fi
+if [[ -f /usr/share/backgrounds/kanebo-dark.jpg ]]; then
+  install -d -m 755 /mnt/usr/share/backgrounds
+  cp -f /usr/share/backgrounds/kanebo-dark.jpg /mnt/usr/share/backgrounds/kanebo-dark.jpg
 fi
 
 arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
@@ -393,6 +407,12 @@ if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" ]]; then
 fi
 
 if [[ "$DESKTOP_CHOICE" == "3" ]]; then
+  # Bluetooth + power management (khusus Hyprland/MacShell)
+  if [[ "$ENABLE_BT" == "y" ]]; then
+    systemctl enable bluetooth
+  fi
+  systemctl enable power-profiles-daemon
+
   # Default session SDDM = Hyprland biasa (bukan "Hyprland (uwsm-managed)").
   install -d -m 755 /var/lib/sddm
   printf '[Last]\nSession=hyprland.desktop\nUser=%s\n' "$KAN_USER" > /var/lib/sddm/state.conf
@@ -523,6 +543,32 @@ HYPRLUA_EOF
   if [[ -f /usr/share/backgrounds/kanebo.jpg ]]; then
     cp -f /usr/share/backgrounds/kanebo.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" 2>/dev/null || true
   fi
+  if [[ -f /usr/share/backgrounds/kanebo-dark.jpg ]]; then
+    cp -f /usr/share/backgrounds/kanebo-dark.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo-dark.jpg" 2>/dev/null || true
+  fi
+
+  # Font Open Runde (font default MacShell)
+  if [[ -d /usr/share/kanebo/fonts/open-runde ]]; then
+    install -d -m 755 /usr/share/fonts/OTF/open-runde
+    cp -f /usr/share/kanebo/fonts/open-runde/*.otf /usr/share/fonts/OTF/open-runde/
+    fc-cache -f >/dev/null 2>&1 || true
+  fi
+
+  # Widget desktop MacShell (jam, kalender, cuaca)
+  install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.config/macwidgets"
+  cat > "/home/$KAN_USER/.config/macwidgets/settings.json" <<'WIDGETS_EOF'
+{
+  "tempUnit": "C",
+  "locMode": "auto",
+  "cityName": "",
+  "widgetScale": 1.0,
+  "widgets": [
+    { "id": "w1", "type": "clock",    "style": "liquid", "size": "medium", "mode": "auto", "src": "", "x": 21,  "y": 56 },
+    { "id": "w2", "type": "calendar", "style": "liquid", "size": "medium", "mode": "auto", "src": "", "x": 21,  "y": 263 },
+    { "id": "w3", "type": "weather",  "style": "liquid", "size": "small",  "mode": "auto", "src": "", "x": 435, "y": 56 }
+  ]
+}
+WIDGETS_EOF
 
   # Terminal kitty bergaya macOS: transparan (di-blur Hyprland), tanpa dekorasi jendela
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.config/kitty"
@@ -578,7 +624,7 @@ KITTY_EOF
 
 -- Kanebo OS: wallpaper default setelah MacShell/awww start
 hl.on("hyprland.start", function()
-    hl.exec_cmd("sh -c 'sleep 3; awww img \"$HOME/Pictures/Wallpapers/kanebo.jpg\" >/dev/null 2>&1 || true'")
+    hl.exec_cmd("sh -c 'sleep 3; w=$HOME/Pictures/Wallpapers/kanebo-dark.jpg; [ -f $w ] || w=$HOME/Pictures/Wallpapers/kanebo.jpg; awww img $w >/dev/null 2>&1 || true'")
 end)
 WALL_EOF
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/hypr/hyprland.lua"
