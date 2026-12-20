@@ -61,6 +61,7 @@ elif [[ "$INSTALL_MODE" == "2" ]]; then
   echo
   echo ">>> Layout partisi saat ini (butuh unallocated space >= 20 GiB):"
   parted -s "$DISK" unit GiB print free || true
+  echo "CATATAN: matikan Windows Fast Startup/hibernate dulu, dan sediakan free space (unallocated) >= 20 GiB."
   echo
   printf "Lanjutkan Dualboot tanpa menyentuh partisi OS lain? (yes/YES): "
   read -r CONFIRM
@@ -208,6 +209,7 @@ if [[ "$INSTALL_MODE" == "1" ]]; then
   if [[ "$BOOT_MODE" == "UEFI" ]]; then
     EFI_PART="${PART_PREFIX}1"
     ROOT_PART="${PART_PREFIX}2"
+    NEW_ESP=1
     echo ">>> Mempartisi $DISK (GPT: 512MiB ESP + Root)..."
     parted -s "$DISK" mklabel gpt
     parted -s "$DISK" mkpart primary fat32 1MiB 512MiB
@@ -250,21 +252,39 @@ else
   BEFORE_PARTS=$(lsblk -lnpo NAME "$DISK" | tail -n +2 | sort)
 
   if [[ "$BOOT_MODE" == "UEFI" ]]; then
-    EFI_START=$(awk "BEGIN{printf \"%.2f\", $FREE_START}")
-    EFI_END=$(awk "BEGIN{printf \"%.2f\", $FREE_START + 512}")
-    parted -s "$DISK" mkpart "KANEBO_EFI" fat32 "${EFI_START}MiB" "${EFI_END}MiB"
-    EFI_NUM=$(parted -ms "$DISK" unit MiB print | awk -F: '$6=="KANEBO_EFI" {print $1; exit}')
-    [[ -n "$EFI_NUM" ]] && parted -s "$DISK" set "$EFI_NUM" esp on
+    # ESP yang sudah ada dipakai ulang dan TIDAK pernah diformat (boot Windows aman)
+    ESP_NUM=$(parted -ms "$DISK" unit MiB print | awk -F: '$1 ~ /^[0-9]+$/ && $7 ~ /esp/ {print $1; exit}')
+    if [[ -n "$ESP_NUM" ]]; then
+      NEW_ESP=0
+      if [[ "$DISK" == *"nvme"* ]] || [[ "$DISK" == *"mmcblk"* ]]; then
+        EFI_PART="${DISK}p${ESP_NUM}"
+      else
+        EFI_PART="${DISK}${ESP_NUM}"
+      fi
+      echo ">>> ESP yang sudah ada dipakai ulang: $EFI_PART (tidak diformat)"
+      ROOT_START="$FREE_START"
+    else
+      NEW_ESP=1
+      EFI_START=$(awk "BEGIN{printf \"%.2f\", $FREE_START}")
+      EFI_END=$(awk "BEGIN{printf \"%.2f\", $FREE_START + 512}")
+      parted -s "$DISK" mkpart "KANEBO_EFI" fat32 "${EFI_START}MiB" "${EFI_END}MiB"
+      EFI_NUM=$(parted -ms "$DISK" unit MiB print | awk -F: '$6=="KANEBO_EFI" {print $1; exit}')
+      [[ -n "$EFI_NUM" ]] && parted -s "$DISK" set "$EFI_NUM" esp on
+      if [[ "$DISK" == *"nvme"* ]] || [[ "$DISK" == *"mmcblk"* ]]; then
+        EFI_PART="${DISK}p${EFI_NUM}"
+      else
+        EFI_PART="${DISK}${EFI_NUM}"
+      fi
+      ROOT_START="$EFI_END"
+    fi
 
-    parted -s "$DISK" mkpart "KANEBO_ROOT" ext4 "${EFI_END}MiB" "${FREE_END}MiB"
+    parted -s "$DISK" mkpart "KANEBO_ROOT" ext4 "${ROOT_START}MiB" "${FREE_END}MiB"
     ROOT_NUM=$(parted -ms "$DISK" unit MiB print | awk -F: '$6=="KANEBO_ROOT" {print $1; exit}')
-    [[ -z "$EFI_NUM" || -z "$ROOT_NUM" ]] && { echo "ERROR: Gagal membuat partisi dualboot UEFI."; exit 1; }
+    [[ -z "$ROOT_NUM" ]] && { echo "ERROR: Gagal membuat partisi dualboot UEFI."; exit 1; }
 
     if [[ "$DISK" == *"nvme"* ]] || [[ "$DISK" == *"mmcblk"* ]]; then
-      EFI_PART="${DISK}p${EFI_NUM}"
       ROOT_PART="${DISK}p${ROOT_NUM}"
     else
-      EFI_PART="${DISK}${EFI_NUM}"
       ROOT_PART="${DISK}${ROOT_NUM}"
     fi
   else
@@ -287,14 +307,15 @@ else
 
   [[ ! -b "$ROOT_PART" ]] && { echo "ERROR: Device partisi baru tidak ditemukan."; exit 1; }
   wipefs -a "$ROOT_PART" 2>/dev/null || true
-  [[ -n "$EFI_PART" ]] && wipefs -a "$EFI_PART" 2>/dev/null || true
 fi
 
 if [[ -n "$EFI_PART" ]]; then
-  wipefs -a "$EFI_PART" 2>/dev/null || true
   wipefs -a "$ROOT_PART" 2>/dev/null || true
-  mkfs.fat -F 32 -n KANEBO_EFI "$EFI_PART"
   mkfs.ext4 -F -L KANEBO_ROOT "$ROOT_PART"
+  if [[ "${NEW_ESP:-1}" == "1" ]]; then
+    wipefs -a "$EFI_PART" 2>/dev/null || true
+    mkfs.fat -F 32 -n KANEBO_EFI "$EFI_PART"
+  fi
 else
   wipefs -a "$ROOT_PART" 2>/dev/null || true
   mkfs.ext4 -F -L KANEBO_ROOT "$ROOT_PART"
@@ -304,6 +325,13 @@ mount "$ROOT_PART" /mnt
 if [[ -n "$EFI_PART" ]]; then
   mkdir -p /mnt/boot/efi
   mount "$EFI_PART" /mnt/boot/efi
+  if [[ "${NEW_ESP:-1}" != "1" ]]; then
+    ESP_FREE_MB=$(df -Pm --output=avail /mnt/boot/efi | tail -n1 | tr -d ' ')
+    if (( ESP_FREE_MB < 50 )); then
+      echo "WARNING: ESP $EFI_PART hanya tersisa ${ESP_FREE_MB} MiB; GRUB butuh sekitar 50 MiB."
+    fi
+    echo ">>> ESP $EFI_PART dipakai bersama OS lain (isi lama tidak disentuh)."
+  fi
 fi
 
 echo ">>> Menginstal sistem dasar + $DESKTOP_NAME ..."
