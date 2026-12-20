@@ -23,7 +23,9 @@ All options still install automatically detected GPU drivers (Intel, AMD, NVIDIA
 ## Features
 
 - **CLI installer** `kanebo-install`: **Single Boot (wipe disk)** and **Dualboot** modes (uses free space without touching another OS), automatic UEFI/BIOS boot mode and GPU detection.
-- **Hyprland + MacShell** ready to use: the `hyprland.lua` config is prepared, MacShell is installed for the user and started automatically at login.
+- **Hyprland + MacShell** ready to use: the `hyprland.lua` config is prepared, MacShell is installed for the user from a copy bundled in the ISO (no internet needed) and started automatically at login.
+- **Styled terminal**: kitty ships with a transparent, blurred macOS-style look.
+- **SDDM** defaults to the plain Hyprland session (`uwsm` is installed too), and the Kanebo wallpaper is applied at login.
 - **NetworkManager** (`nmcli` / `nmtui`) for network connections.
 - **PipeWire** + WirePlumber for audio.
 - **`kanebo-fetch`** — Kanebo's signature system info display (also available as `fastfetch`).
@@ -35,8 +37,9 @@ All options still install automatically detected GPU drivers (Intel, AMD, NVIDIA
 If you choose option **3**, the installer will:
 
 1. Install Hyprland, Quickshell, Qt6, Wayland portals, and MacShell dependencies from the official Arch repositories.
-2. Create a basic `~/.config/hypr/hyprland.lua` configuration.
-3. Download and install **[MacShell](https://github.com/0-ss/MacShell)** for the created user (along with MacLock).
+2. Create a basic `~/.config/hypr/hyprland.lua` configuration and a styled kitty terminal config.
+3. Install **[MacShell](https://github.com/0-ss/MacShell)** for the created user from the copy bundled in the ISO (falling back to a GitHub download if the copy is missing), along with MacLock.
+4. Set SDDM's default session to Hyprland and apply the Kanebo wallpaper at login.
 
 Some default shortcuts after logging into Hyprland:
 
