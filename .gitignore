@@ -5,9 +5,6 @@ out/
 *.iso.sha256
 *.iso.sig
 
-# Local build profile (tidak dipublikasikan di repo)
-kanebo-profile/
-
 # Generated at build time / local secrets
 **/gnupg/
 private-keys-v1.d/

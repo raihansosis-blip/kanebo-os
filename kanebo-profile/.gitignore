@@ -1,0 +1,5 @@
+# Build artifacts / generated files
+airootfs/etc/pacman.d/gnupg/
+__pycache__/
+*.pyc
+*.log
