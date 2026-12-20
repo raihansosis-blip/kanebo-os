@@ -574,7 +574,7 @@ WIDGETS_EOF
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.config/kitty"
   cat > "/home/$KAN_USER/.config/kitty/kitty.conf" <<'KITTY_EOF'
 # Kanebo OS - kitty
-background_opacity 0.85
+background_opacity 0.65
 window_padding_width 12
 hide_window_decorations yes
 confirm_os_window_close 0
@@ -617,6 +617,12 @@ KITTY_EOF
     tail -n 20 "$MAC_LOG" 2>/dev/null | sed 's/^/    /' || true
     echo "         Setelah login ke Hyprland, pasang manual dengan:"
     echo "         git clone https://github.com/0-ss/MacShell && cd MacShell && bash install.sh"
+  fi
+
+  # About window MacShell: latar 97% opaque -> transparan (blur dari Hyprland)
+  ABOUT_QML="/home/$KAN_USER/.config/quickshell/MacShell/AboutApp.qml"
+  if [[ -f "$ABOUT_QML" ]]; then
+    sed -i 's/0\.17, 0\.17, 0\.18, 0\.97/0.17, 0.17, 0.18, 0.62/; s/0\.88, 0\.87, 0\.86, 0\.97/0.88, 0.87, 0.86, 0.75/' "$ABOUT_QML"
   fi
 
   if [[ -f "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" ]]; then
