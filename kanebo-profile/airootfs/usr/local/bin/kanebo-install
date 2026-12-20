@@ -1,0 +1,426 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=========================================="
+echo "        KANEBO LINUX CLI INSTALLER"
+echo "=========================================="
+echo
+
+if [[ $EUID -ne 0 ]]; then
+  echo "ERROR: Jalankan installer ini sebagai root."
+  exit 1
+fi
+
+if [[ -d /sys/firmware/efi ]]; then
+  BOOT_MODE="UEFI"
+else
+  BOOT_MODE="BIOS Legacy"
+fi
+echo ">>> Boot mode terdeteksi: $BOOT_MODE"
+echo
+
+sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf || true
+
+echo ">>> Memeriksa jaringan & repositori pacman..."
+if ! pacman -Sy --noconfirm >/dev/null 2>&1; then
+  echo "ERROR: Gagal sinkronisasi repositori. Periksa koneksi (nmcli / nmtui / iwctl)."
+  exit 1
+fi
+
+echo
+echo ">>> Daftar disk tersedia:"
+lsblk -dpno NAME,SIZE,TYPE,MODEL | grep ' disk' || lsblk -d
+echo
+
+printf "Disk tujuan instalasi (contoh /dev/sda): "
+read -r DISK
+[[ -b "$DISK" ]] || { echo "ERROR: Block device tidak valid: $DISK"; exit 1; }
+
+echo
+echo "=========================================="
+echo "        MODE INSTALASI"
+echo "=========================================="
+echo "1) Wipe Disk (Single Boot)"
+if [[ "$BOOT_MODE" == "UEFI" ]]; then
+  echo "2) Dualboot (Separate ESP) - buat EFI & Root baru di free space"
+else
+  echo "2) Dualboot (Separate Partition) - buat Root baru di free space (MBR)"
+fi
+echo
+read -r -p "Pilih mode [1-2]: " INSTALL_MODE
+
+if [[ "$INSTALL_MODE" == "1" ]]; then
+  INSTALL_MODE_NAME="Single Boot (Wipe Disk)"
+  echo
+  echo "WARNING: Semua data di $DISK akan DIHAPUS!"
+  printf "Ketik yes/YES untuk lanjut: "
+  read -r CONFIRM
+  [[ "${CONFIRM,,}" == "yes" ]] || { echo "Dibatalkan."; exit 1; }
+elif [[ "$INSTALL_MODE" == "2" ]]; then
+  INSTALL_MODE_NAME="Dualboot (Separate Boot)"
+  echo
+  echo ">>> Layout partisi saat ini (butuh unallocated space >= 20 GiB):"
+  parted -s "$DISK" unit GiB print free || true
+  echo
+  printf "Lanjutkan Dualboot tanpa menyentuh partisi OS lain? (yes/YES): "
+  read -r CONFIRM
+  [[ "${CONFIRM,,}" == "yes" ]] || { echo "Dibatalkan."; exit 1; }
+else
+  echo "ERROR: Pilihan mode tidak valid."
+  exit 1
+fi
+
+printf "Hostname [kanebo]: "
+read -r KAN_HOSTNAME
+KAN_HOSTNAME="${KAN_HOSTNAME:-kanebo}"
+
+printf "Username: "
+read -r KAN_USER
+[[ -n "$KAN_USER" ]] || { echo "ERROR: Username wajib diisi."; exit 1; }
+
+while true; do
+  printf "Password untuk %s: " "$KAN_USER"
+  read -r -s KAN_USER_PASS
+  echo
+  printf "Konfirmasi password: "
+  read -r -s KAN_USER_PASS2
+  echo
+  [[ "$KAN_USER_PASS" == "$KAN_USER_PASS2" ]] && break
+  echo "Password tidak cocok. Coba lagi."
+done
+
+printf "Root password: "
+read -r -s KAN_ROOT_PASS
+echo
+
+printf "Timezone [Asia/Jakarta]: "
+read -r KAN_TZ
+KAN_TZ="${KAN_TZ:-Asia/Jakarta}"
+
+printf "Locale [en_US.UTF-8]: "
+read -r KAN_LOCALE
+KAN_LOCALE="${KAN_LOCALE:-en_US.UTF-8}"
+
+echo
+echo "=========================================="
+echo "   PILIH DESKTOP ENVIRONMENT"
+echo "=========================================="
+echo "1) LXQt (Openbox + SDDM) + Firefox + utilitas"
+echo "2) TTY Only (tanpa desktop, tetap install driver GPU)"
+echo
+read -r -p "Masukkan pilihan [1-2]: " DESKTOP_CHOICE
+
+DESKTOP_PKGS=""
+DESKTOP_NAME=""
+case "$DESKTOP_CHOICE" in
+  1)
+    DESKTOP_PKGS="lxqt openbox qterminal sddm pcmanfm-qt lxqt-themes oxygen-icons breeze-icons hicolor-icon-theme menu-cache gvfs xorg-server xorg-xinit xorg-xsetroot xf86-input-libinput xf86-video-vesa ttf-dejavu firefox pavucontrol htop"
+    DESKTOP_NAME="LXQt"
+    ;;
+  2)
+    DESKTOP_PKGS=""
+    DESKTOP_NAME="TTY Only"
+    ;;
+  *)
+    echo "ERROR: Pilihan tidak valid."
+    exit 1
+    ;;
+esac
+
+echo
+echo ">>> Boot mode: $BOOT_MODE"
+echo ">>> Mode: $INSTALL_MODE_NAME"
+echo ">>> Desktop: $DESKTOP_NAME"
+
+echo ">>> Mendeteksi GPU..."
+GPU_PKGS="mesa"
+GPU_LINE=$(lspci | grep -iE 'vga|3d|display' || true)
+if echo "$GPU_LINE" | grep -qi 'nvidia'; then
+  GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-open-dkms dkms linux-headers"
+  GPU_VENDOR="NVIDIA"
+elif echo "$GPU_LINE" | grep -qi 'amd\|ati\|radeon'; then
+  GPU_PKGS="mesa vulkan-radeon lib32-vulkan-radeon"
+  GPU_VENDOR="AMD"
+elif echo "$GPU_LINE" | grep -qi 'intel'; then
+  GPU_PKGS="mesa vulkan-intel lib32-vulkan-intel"
+  GPU_VENDOR="Intel"
+else
+  GPU_VENDOR="Virtual/Umum (mesa)"
+fi
+echo ">>> GPU terdeteksi: $GPU_VENDOR"
+echo
+
+echo ">>> Membersihkan mount & swap lama..."
+umount -R /mnt 2>/dev/null || true
+swapoff -a 2>/dev/null || true
+
+EFI_PART=""
+ROOT_PART=""
+
+if [[ "$INSTALL_MODE" == "1" ]]; then
+  if [[ "$DISK" == *"nvme"* ]] || [[ "$DISK" == *"mmcblk"* ]]; then
+    PART_PREFIX="${DISK}p"
+  else
+    PART_PREFIX="${DISK}"
+  fi
+
+  echo ">>> Membersihkan signature filesystem di $DISK..."
+  lsblk -lnpo NAME "$DISK" | tail -n +2 | while read -r p; do
+    wipefs -a "$p" 2>/dev/null || true
+  done
+  wipefs -a "$DISK" 2>/dev/null || true
+  udevadm settle 2>/dev/null || true
+
+  echo ">>> Disk layout sebelum partisi:"
+  lsblk "$DISK" || true
+
+  if [[ "$BOOT_MODE" == "UEFI" ]]; then
+    EFI_PART="${PART_PREFIX}1"
+    ROOT_PART="${PART_PREFIX}2"
+    echo ">>> Mempartisi $DISK (GPT: 512MiB ESP + Root)..."
+    parted -s "$DISK" mklabel gpt
+    parted -s "$DISK" mkpart primary fat32 1MiB 512MiB
+    parted -s "$DISK" set 1 esp on
+    parted -s "$DISK" mkpart primary ext4 512MiB 100%
+  else
+    ROOT_PART="${PART_PREFIX}1"
+    echo ">>> Mempartisi $DISK (MBR/msdos: Root ext4)..."
+    parted -s "$DISK" mklabel msdos
+    parted -s "$DISK" mkpart primary ext4 1MiB 100%
+    parted -s "$DISK" set 1 boot on || true
+  fi
+
+  partprobe "$DISK" 2>/dev/null || true
+  udevadm settle 2>/dev/null || sleep 2
+
+  if [[ ! -b "$ROOT_PART" ]] || { [[ "$BOOT_MODE" == "UEFI" ]] && [[ ! -b "$EFI_PART" ]]; }; then
+    echo "ERROR: Pembuatan partisi gagal."
+    exit 1
+  fi
+else
+  echo ">>> Mencari unallocated space (>= 20 GiB) di $DISK..."
+  FREE_INFO=$(parted -s "$DISK" unit MiB print free | awk '
+    /Free Space/ {
+      start=$1; end=$2; size=$3;
+      gsub(/MiB/,"",start); gsub(/MiB/,"",end); gsub(/MiB/,"",size);
+      if ((size+0) >= 20480 && (size+0) > best) {
+        best=size+0; bstart=start+0; bend=end+0;
+      }
+    }
+    END { if (best>0) printf "%.2f %.2f %.2f\n", bstart, bend, best }
+  ')
+
+  if [[ -z "$FREE_INFO" ]]; then
+    echo "ERROR: Tidak ada free space (unallocated) >= 20 GiB di $DISK."
+    exit 1
+  fi
+
+  read -r FREE_START FREE_END FREE_SIZE <<< "$FREE_INFO"
+  BEFORE_PARTS=$(lsblk -lnpo NAME "$DISK" | tail -n +2 | sort)
+
+  if [[ "$BOOT_MODE" == "UEFI" ]]; then
+    EFI_START=$(awk "BEGIN{printf \"%.2f\", $FREE_START}")
+    EFI_END=$(awk "BEGIN{printf \"%.2f\", $FREE_START + 512}")
+    parted -s "$DISK" mkpart "KANEBO_EFI" fat32 "${EFI_START}MiB" "${EFI_END}MiB"
+    EFI_NUM=$(parted -ms "$DISK" unit MiB print | awk -F: '$6=="KANEBO_EFI" {print $1; exit}')
+    [[ -n "$EFI_NUM" ]] && parted -s "$DISK" set "$EFI_NUM" esp on
+
+    parted -s "$DISK" mkpart "KANEBO_ROOT" ext4 "${EFI_END}MiB" "${FREE_END}MiB"
+    ROOT_NUM=$(parted -ms "$DISK" unit MiB print | awk -F: '$6=="KANEBO_ROOT" {print $1; exit}')
+    [[ -z "$EFI_NUM" || -z "$ROOT_NUM" ]] && { echo "ERROR: Gagal membuat partisi dualboot UEFI."; exit 1; }
+
+    if [[ "$DISK" == *"nvme"* ]] || [[ "$DISK" == *"mmcblk"* ]]; then
+      EFI_PART="${DISK}p${EFI_NUM}"
+      ROOT_PART="${DISK}p${ROOT_NUM}"
+    else
+      EFI_PART="${DISK}${EFI_NUM}"
+      ROOT_PART="${DISK}${ROOT_NUM}"
+    fi
+  else
+    PRIMARY_COUNT=$(parted -ms "$DISK" print | awk -F: '$1 ~ /^[1-4]$/ && $6 != "" {c++} END{print c+0}')
+    if (( PRIMARY_COUNT >= 4 )); then
+      echo "ERROR: Tabel MBR sudah memiliki 4 partisi primary."
+      exit 1
+    fi
+    parted -s "$DISK" mkpart primary ext4 "${FREE_START}MiB" "${FREE_END}MiB"
+  fi
+
+  partprobe "$DISK" 2>/dev/null || true
+  udevadm settle 2>/dev/null || sleep 2
+  AFTER_PARTS=$(lsblk -lnpo NAME "$DISK" | tail -n +2 | sort)
+
+  if [[ "$BOOT_MODE" != "UEFI" ]]; then
+    ROOT_PART=$(comm -13 <(echo "$BEFORE_PARTS") <(echo "$AFTER_PARTS") | head -n1)
+    [[ -z "$ROOT_PART" || ! -b "$ROOT_PART" ]] && { echo "ERROR: Partisi Root baru tidak ditemukan."; exit 1; }
+  fi
+
+  [[ ! -b "$ROOT_PART" ]] && { echo "ERROR: Device partisi baru tidak ditemukan."; exit 1; }
+  wipefs -a "$ROOT_PART" 2>/dev/null || true
+  [[ -n "$EFI_PART" ]] && wipefs -a "$EFI_PART" 2>/dev/null || true
+fi
+
+if [[ -n "$EFI_PART" ]]; then
+  wipefs -a "$EFI_PART" 2>/dev/null || true
+  wipefs -a "$ROOT_PART" 2>/dev/null || true
+  mkfs.fat -F 32 -n KANEBO_EFI "$EFI_PART"
+  mkfs.ext4 -F -L KANEBO_ROOT "$ROOT_PART"
+else
+  wipefs -a "$ROOT_PART" 2>/dev/null || true
+  mkfs.ext4 -F -L KANEBO_ROOT "$ROOT_PART"
+fi
+
+mount "$ROOT_PART" /mnt
+if [[ -n "$EFI_PART" ]]; then
+  mkdir -p /mnt/boot/efi
+  mount "$EFI_PART" /mnt/boot/efi
+fi
+
+echo ">>> Menginstal sistem dasar + $DESKTOP_NAME ..."
+BASE_PKGS="base linux linux-firmware sudo networkmanager grub \
+  vim nano man-db bash-completion base-devel git os-prober pciutils \
+  pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils"
+
+if [[ "$BOOT_MODE" == "UEFI" ]]; then
+  BASE_PKGS="$BASE_PKGS efibootmgr dosfstools"
+fi
+
+pacstrap -K /mnt $BASE_PKGS $DESKTOP_PKGS $GPU_PKGS
+
+echo ">>> Menginstal kanebo-fetch..."
+mkdir -p /mnt/usr/local/bin /mnt/etc/profile.d
+if [ -f /usr/local/bin/kanebo-fetch ]; then
+  cp /usr/local/bin/kanebo-fetch /mnt/usr/local/bin/kanebo-fetch
+  chmod 755 /mnt/usr/local/bin/kanebo-fetch
+  ln -sf kanebo-fetch /mnt/usr/local/bin/fastfetch
+fi
+
+cat > /mnt/etc/profile.d/kanebo-fetch.sh <<'PEOF'
+if [ -x /usr/local/bin/kanebo-fetch ] && [ -z "${_KANEBO_FETCH_SHOWN:-}" ]; then
+  _KANEBO_FETCH_SHOWN=1
+  /usr/local/bin/kanebo-fetch
+fi
+PEOF
+chmod 644 /mnt/etc/profile.d/kanebo-fetch.sh
+grep -q '_KANEBO_FETCH_SHOWN' /mnt/etc/bash.bashrc 2>/dev/null || cat >> /mnt/etc/bash.bashrc <<'BEOF'
+
+if [ -x /usr/local/bin/kanebo-fetch ] && [ -z "${_KANEBO_FETCH_SHOWN:-}" ]; then
+  _KANEBO_FETCH_SHOWN=1
+  /usr/local/bin/kanebo-fetch
+fi
+BEOF
+
+genfstab -U /mnt > /mnt/etc/fstab
+
+{
+  printf 'KAN_HOSTNAME=%q\n' "$KAN_HOSTNAME"
+  printf 'KAN_USER=%q\n' "$KAN_USER"
+  printf 'KAN_USER_PASS=%q\n' "$KAN_USER_PASS"
+  printf 'KAN_ROOT_PASS=%q\n' "$KAN_ROOT_PASS"
+  printf 'KAN_TZ=%q\n' "$KAN_TZ"
+  printf 'KAN_LOCALE=%q\n' "$KAN_LOCALE"
+  printf 'DESKTOP_CHOICE=%q\n' "$DESKTOP_CHOICE"
+  printf 'DESKTOP_NAME=%q\n' "$DESKTOP_NAME"
+  printf 'INSTALL_MODE=%q\n' "$INSTALL_MODE"
+  printf 'INSTALL_MODE_NAME=%q\n' "$INSTALL_MODE_NAME"
+  printf 'BOOT_MODE=%q\n' "$BOOT_MODE"
+  printf 'DISK=%q\n' "$DISK"
+  printf 'ROOT_PART=%q\n' "$ROOT_PART"
+} > /mnt/root/kanebo-install.env
+chmod 600 /mnt/root/kanebo-install.env
+
+printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\n" > /mnt/etc/resolv.conf
+
+arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
+set -euo pipefail
+source /root/kanebo-install.env
+
+sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf || true
+
+ln -sf "/usr/share/zoneinfo/$KAN_TZ" /etc/localtime
+hwclock --systohc 2>/dev/null || true
+
+printf '%s UTF-8\n' "$KAN_LOCALE" > /etc/locale.gen
+locale-gen
+printf 'LANG=%s\n' "$KAN_LOCALE" > /etc/locale.conf
+
+printf '%s\n' "$KAN_HOSTNAME" > /etc/hostname
+cat > /etc/hosts <<HOSTS_EOF
+127.0.0.1 localhost
+::1       localhost
+127.0.1.1 $KAN_HOSTNAME.localdomain $KAN_HOSTNAME
+HOSTS_EOF
+
+printf 'root:%s\n' "$KAN_ROOT_PASS" | chpasswd
+
+getent group wheel >/dev/null || groupadd wheel
+useradd -m -G wheel -s /bin/bash "$KAN_USER"
+printf '%s:%s\n' "$KAN_USER" "$KAN_USER_PASS" | chpasswd
+
+mkdir -p /etc/sudoers.d
+printf '%%wheel ALL=(ALL:ALL) ALL\n' > /etc/sudoers.d/10-wheel
+chmod 440 /etc/sudoers.d/10-wheel
+
+systemctl enable NetworkManager
+systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
+
+if [[ "$DESKTOP_CHOICE" == "1" ]]; then
+  systemctl enable sddm
+fi
+
+if [[ "$INSTALL_MODE" == "2" ]]; then
+  grep -q '^GRUB_DISABLE_OS_PROBER=false' /etc/default/grub 2>/dev/null || echo 'GRUB_DISABLE_OS_PROBER=false' >> /etc/default/grub
+fi
+
+grep -q 'etc/os-release' /etc/pacman.conf || sed -i '/^\[options\]/a NoUpgrade = etc/os-release etc/issue etc/motd' /etc/pacman.conf
+rm -f /etc/os-release /etc/issue
+
+cat > /etc/os-release <<OSREL_EOF
+NAME="Kanebo Rolling"
+PRETTY_NAME="Kanebo Rolling"
+ID=kanebo
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;23;147;209"
+OSREL_EOF
+
+printf 'Kanebo Linux \n \l\n' > /etc/issue
+
+cat > /etc/motd <<MOTD_EOF
+
+Welcome to Kanebo Rolling!
+- Boot mode: $BOOT_MODE
+- Mode: $INSTALL_MODE_NAME
+- Desktop: $DESKTOP_NAME
+- Network: NetworkManager (nmcli / nmtui).
+- Audio: PipeWire.
+
+MOTD_EOF
+
+if [[ "$BOOT_MODE" == "UEFI" ]]; then
+  if command -v efibootmgr >/dev/null 2>&1; then
+    while read -r bootnum; do
+      [ -n "$bootnum" ] && efibootmgr -b "$bootnum" -B >/dev/null 2>&1 || true
+    done < <(efibootmgr | awk '/^Boot[0-9A-Fa-f]+.*Kanebo/ {sub(/^Boot/,"",$1); sub(/\*/,"",$1); print $1}')
+  fi
+  grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kanebo --recheck --force
+else
+  if [[ "$INSTALL_MODE" == "2" ]]; then
+    grub-install --target=i386-pc --recheck --force "$ROOT_PART"
+  else
+    grub-install --target=i386-pc --recheck --force "$DISK"
+  fi
+fi
+
+grub-mkconfig -o /boot/grub/grub.cfg
+rm -f /root/kanebo-install.env
+CHROOT_EOF
+
+sync
+umount -R /mnt 2>/dev/null || true
+
+echo
+echo "=========================================="
+echo "   Instalasi selesai! Silakan reboot."
+echo "   Boot mode: $BOOT_MODE"
+echo "   Desktop: $DESKTOP_NAME"
+echo "=========================================="

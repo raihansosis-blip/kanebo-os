@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Kanebo (CLI)
+Comment=Jalankan kanebo-install di QTerminal
+Exec=qterminal -e /usr/local/bin/kanebo-install-gui.sh
+Icon=system-software-install
+Terminal=false
+Categories=System;
