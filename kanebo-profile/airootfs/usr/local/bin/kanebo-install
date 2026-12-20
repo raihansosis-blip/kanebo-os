@@ -159,8 +159,16 @@ echo ">>> Mendeteksi GPU..."
 GPU_PKGS="mesa"
 GPU_LINE=$(lspci | grep -iE 'vga|3d|display' || true)
 if echo "$GPU_LINE" | grep -qi 'nvidia'; then
-  GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-open-dkms dkms linux-headers"
-  GPU_VENDOR="NVIDIA"
+  if echo "$GPU_LINE" | grep -qE '(TU|GA|AD|GB)[0-9]{3}'; then
+    # Turing ke atas (GTX 16xx/RTX 20xx+): kernel module open
+    GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-open-dkms dkms linux-headers"
+    GPU_VENDOR="NVIDIA (Turing atau lebih baru, nvidia-open)"
+  else
+    # Maxwell/Pascal/Volta ke bawah: kernel module proprietary
+    GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-dkms dkms linux-headers"
+    GPU_VENDOR="NVIDIA (lama, nvidia-dkms)"
+    echo "    Catatan: kartu NVIDIA sangat lama (Kepler ke bawah) mungkin butuh driver legacy 470xx."
+  fi
 elif echo "$GPU_LINE" | grep -qi 'amd\|ati\|radeon'; then
   GPU_PKGS="mesa vulkan-radeon lib32-vulkan-radeon"
   GPU_VENDOR="AMD"
@@ -735,10 +743,10 @@ if [[ "$BOOT_MODE" == "UEFI" ]]; then
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kanebo --recheck --force
 else
   if [[ "$INSTALL_MODE" == "2" ]]; then
-    grub-install --target=i386-pc --recheck --force "$ROOT_PART"
-  else
-    grub-install --target=i386-pc --recheck --force "$DISK"
+    echo ">>> Dualboot BIOS: GRUB dipasang ke MBR $DISK."
+    echo "    Bootloader lama di MBR digantikan; OS lain tetap muncul lewat os-prober di menu GRUB."
   fi
+  grub-install --target=i386-pc --recheck --force "$DISK"
 fi
 
 grub-mkconfig -o /boot/grub/grub.cfg
