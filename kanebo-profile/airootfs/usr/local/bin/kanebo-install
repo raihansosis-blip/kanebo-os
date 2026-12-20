@@ -443,7 +443,8 @@ hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
-    scale    = "auto",
+    -- 1x: "auto" memilih 2x di VM (EDID melaporkan PPI besar) sehingga UI jadi raksasa
+    scale    = 1,
 })
 
 hl.env("XCURSOR_SIZE", "24")
@@ -638,7 +639,7 @@ KITTY_EOF
 
   # VirtualBox (VMSVGA) tidak bisa membuat EGL surface untuk Qt: paksa software renderer
   if [[ "$(systemd-detect-virt 2>/dev/null)" == "oracle" && -f "/home/$KAN_USER/.config/macshell/env" ]]; then
-    printf '\n# VirtualBox: Qt Quick software renderer\nexport QT_QUICK_BACKEND=software\n' >> "/home/$KAN_USER/.config/macshell/env"
+    printf '\n# VirtualBox: pakai llvmpipe (EGL VMSVGA tidak bisa membuat surface)\nexport LIBGL_ALWAYS_SOFTWARE=1\n' >> "/home/$KAN_USER/.config/macshell/env"
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macshell/env"
   fi
 
