@@ -418,6 +418,12 @@ if [[ -d /usr/share/kanebo/packages ]]; then
   cp -a /usr/share/kanebo/packages /mnt/usr/share/kanebo/packages
 fi
 
+# Extra wallpapers (MacTahoe)
+if [[ -d /usr/share/kanebo/wallpapers ]]; then
+  install -d -m 755 /mnt/usr/share/kanebo
+  cp -a /usr/share/kanebo/wallpapers /mnt/usr/share/kanebo/wallpapers
+fi
+
 arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
 set -euo pipefail
 source /root/kanebo-install.env
@@ -609,6 +615,10 @@ HYPRLUA_EOF
   fi
   if [[ -f /usr/share/backgrounds/kanebo-dark.jpg ]]; then
     cp -f /usr/share/backgrounds/kanebo-dark.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo-dark.jpg" 2>/dev/null || true
+  fi
+  # Wallpaper MacTahoe (dari ISO, bisa dipilih lewat Ctrl+Alt+W)
+  if [[ -d /usr/share/kanebo/wallpapers ]]; then
+    cp -f /usr/share/kanebo/wallpapers/*.jpg "/home/$KAN_USER/Pictures/Wallpapers/" 2>/dev/null || true
   fi
 
   # Open Runde font (MacShell default font)
