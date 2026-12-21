@@ -18,6 +18,7 @@ iwd
 linux
 linux-firmware-amdgpu
 linux-firmware-atheros
+linux-firmware-intel
 linux-firmware-mediatek
 linux-firmware-other
 linux-firmware-realtek
