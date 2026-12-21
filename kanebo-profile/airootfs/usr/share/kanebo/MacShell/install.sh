@@ -1659,7 +1659,7 @@ SHIM
 # a zip download (instead of a git clone / release tarball) loses the executable bit
 fix_modes() { # fix_modes <installed folder>
     [ -d "$1" ] || return 0
-    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
+    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name genius-lyrics -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
     return 0
 }
 
@@ -2022,7 +2022,7 @@ login_setup() {
     # the login screen = your MacLock (the same LockScreen.qml, shaders, fonts) + the greeter's own files
     cp -a "$LOCK_DEST"/. "$stage/sys/"
     local f
-    for f in shell.qml lock-via-ipc.sh enable-sleep-lock.sh build-shaders.sh hyprland.lua README.md spotify-canvas.py genius-lyrics.py .gitkeep; do rm -rf "$stage/sys/$f"; done
+    for f in shell.qml lock-via-ipc.sh enable-sleep-lock.sh build-shaders.sh hyprland.lua README.md spotify-canvas.py genius-lyrics .gitkeep; do rm -rf "$stage/sys/$f"; done
     cp -a "$src"/. "$stage/sys/"
     mv "$stage/sys/macshell-greeter" "$stage/macshell-greeter"
     mv "$stage/sys/macshell-greeter-apply" "$stage/apply.sh"
