@@ -327,7 +327,7 @@ fi
 
 echo ">>> Menginstal sistem dasar + $DESKTOP_NAME ..."
 BASE_PKGS="base linux linux-firmware sudo networkmanager wpa_supplicant ca-certificates grub \
-  vim nano less man-db bash-completion base-devel git os-prober pciutils \
+  vim nano less man-db bash-completion base-devel git os-prober pciutils fuse3 \
   pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils \
   zram-generator"
 
