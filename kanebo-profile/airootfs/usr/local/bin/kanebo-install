@@ -77,7 +77,10 @@ KAN_HOSTNAME="${KAN_HOSTNAME:-kanebo}"
 
 printf "Username: "
 read -r KAN_USER
-[[ -n "$KAN_USER" ]] || { echo "ERROR: Username is required."; exit 1; }
+[[ "$KAN_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || {
+  echo "ERROR: Invalid username. Use lowercase letters, digits, '-' or '_', starting with a letter."
+  exit 1
+}
 
 while true; do
   printf "Password for %s: " "$KAN_USER"
@@ -93,6 +96,11 @@ done
 printf "Root password: "
 read -r -s KAN_ROOT_PASS
 echo
+if [[ -z "$KAN_ROOT_PASS" ]]; then
+  printf "WARNING: An empty root password leaves root without a password. Continue? [y/N]: "
+  read -r CONFIRM
+  [[ "${CONFIRM,,}" == "y" ]] || { echo "Cancelled."; exit 1; }
+fi
 
 printf "Timezone [Asia/Jakarta]: "
 read -r KAN_TZ
@@ -519,6 +527,8 @@ if [[ "$DESKTOP_CHOICE" == "5" ]]; then
 fi
 
 if [[ "$DESKTOP_CHOICE" == "3" ]]; then
+  # Config polish must never abort the install (the bootloader comes later)
+  set +e
   echo ">>> Setting up the Hyprland + MacShell configuration for $KAN_USER..."
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
     "/home/$KAN_USER/.config" \
@@ -689,7 +699,7 @@ KITTY_EOF
   chown -R "$KAN_USER:$KAN_USER" \
     "/home/$KAN_USER/.config" \
     "/home/$KAN_USER/.local" \
-    "/home/$KAN_USER/Pictures"
+    "/home/$KAN_USER/Pictures" || true
 
   echo ">>> Installing MacShell (Quickshell) for $KAN_USER..."
   MAC_LOG="/home/$KAN_USER/.cache/kanebo-macshell-install.log"
@@ -773,6 +783,7 @@ end)
 WALL_EOF
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/hypr/hyprland.lua"
   fi
+  set -e
 fi
 
 if [[ "$DESKTOP_CHOICE" == "5" ]]; then
