@@ -20,7 +20,7 @@
 #      app launchers to        ~/.local/share/applications          (Finder, Photos, Clock ... entries for macshell-*.desktop)
 #      icons to                ~/.local/share/icons/hicolor/scalable/apps
 #      the Apple emoji font rule to ~/.config/fontconfig/conf.d
-#      sounds to               ~/.local/share/sounds/macshell       (shipped ones, plus the rest synthesized by macshell-make-sounds.py)
+#      sounds to               ~/.local/share/sounds/macshell       (shipped ones, plus the rest synthesized by macshell-make-sounds)
 #      the update tool to      ~/.local/share/macshell/bin/macshell-update  (+ ~/.local/bin/macshell-update)
 #      the start script to     ~/.local/share/macshell/bin/macshell-start   (+ ~/.local/bin/macshell-start)
 #   4. installs ~/.config/hypr/macshell.lua with the autostart and keybinds, then loads it from hyprland.lua
@@ -1595,9 +1595,9 @@ install_hypr_tree() { # install_hypr_tree <hypr-macshell source folder>
     # hypridle.conf: written when missing and updated while it is still the one we wrote, but a file you (or
     # enable-sleep-lock.sh) changed is never overwritten
     if [ -f "$HYPR_MAC_DIR/hypridle.conf" ]; then install_managed "$HYPR_MAC_DIR/hypridle.conf" "$HYPR_DIR/hypridle.conf"; fi
-    find "$HYPR_MAC_DIR" -type f \( -name '*.sh' -o -name '*.py' \) -exec chmod +x {} + 2>/dev/null || true
-    n=$(find "$HYPR_MAC_DIR/scripts" -maxdepth 1 -type f \( -name 'macshell-*.sh' -o -name 'macshell-*.py' \) | wc -l)
-    ok "$n helper script(s) -> $SCRIPTS_DIR"
+    find "$HYPR_MAC_DIR" -type f \( -name '*.sh' -o -name '*.py' -o -name 'macshell-make-sounds' \) -exec chmod +x {} + 2>/dev/null || true
+    n=$(find "$HYPR_MAC_DIR/scripts" -maxdepth 1 -type f \( -name 'macshell-*.sh' -o -name 'macshell-*.py' -o -name 'macshell-make-sounds' \) | wc -l)
+    ok "$n helper(s) -> $SCRIPTS_DIR"
     ok "session config, hypridle / hyprlock files -> $HYPR_MAC_DIR"
     # app launchers (Finder, Photos, Clock, ...)
     n=0
@@ -1659,7 +1659,7 @@ SHIM
 # a zip download (instead of a git clone / release tarball) loses the executable bit
 fix_modes() { # fix_modes <installed folder>
     [ -d "$1" ] || return 0
-    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name genius-lyrics -o -name spotify-canvas -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
+    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name genius-lyrics -o -name spotify-canvas -o -name macshell-make-sounds -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
     return 0
 }
 
@@ -1675,8 +1675,8 @@ install_extras() {
         while IFS= read -r f; do
             mkdir -p "$SCRIPTS_DIR"
             cp -f "$f" "$SCRIPTS_DIR/$(basename "$f")"; chmod +x "$SCRIPTS_DIR/$(basename "$f")"; n=$((n+1))
-        done < <(find "$root" -type f \( -name 'macshell-*.sh' -o -name 'macshell-*.py' \) -not -path '*/.git/*' 2>/dev/null)
-        if [ "$n" -gt 0 ]; then ok "$n helper script(s) -> $SCRIPTS_DIR"; else warn "no helper scripts (macshell-*.sh) and no hypr-macshell/ folder in the source: Game Mode and video wallpapers will not work (the repository is missing hypr-macshell/)"; fi
+        done < <(find "$root" -type f \( -name 'macshell-*.sh' -o -name 'macshell-*.py' -o -name 'macshell-make-sounds' \) -not -path '*/.git/*' 2>/dev/null)
+        if [ "$n" -gt 0 ]; then ok "$n helper(s) -> $SCRIPTS_DIR"; else warn "no helper scripts (macshell-*.sh) and no hypr-macshell/ folder in the source: Game Mode and video wallpapers will not work (the repository is missing hypr-macshell/)"; fi
     fi
     ensure_maclock_shim
     # sounds
@@ -1686,10 +1686,10 @@ install_extras() {
     done < <(find "$root" -type f -name '*.wav' -path '*sounds*' -not -path '*/.git/*' 2>/dev/null)
     [ "$n" -gt 0 ] && ok "$n sound(s) -> $SOUNDS_DIR"
     # synthesize the UI sounds that are still missing (existing files are never replaced)
-    if [ -f "$SCRIPTS_DIR/macshell-make-sounds.py" ] && have python3; then
-        python3 "$SCRIPTS_DIR/macshell-make-sounds.py" "$SOUNDS_DIR" >/dev/null 2>&1 && ok "UI sounds ready in $SOUNDS_DIR" || warn "could not generate the UI sounds"
+    if [ -x "$SCRIPTS_DIR/macshell-make-sounds" ]; then
+        "$SCRIPTS_DIR/macshell-make-sounds" "$SOUNDS_DIR" >/dev/null 2>&1 && ok "UI sounds ready in $SOUNDS_DIR" || warn "could not generate the UI sounds"
     elif [ "$n" -eq 0 ]; then
-        warn "no UI sounds installed (the repo ships none and python3 / macshell-make-sounds.py is missing)"
+        warn "no UI sounds installed (the repo ships none and macshell-make-sounds is missing)"
     fi
     # the update tool
     f=$(find "$root" -maxdepth 3 -type f -name macshell-update -not -path '*/.git/*' 2>/dev/null | head -n1 || true)

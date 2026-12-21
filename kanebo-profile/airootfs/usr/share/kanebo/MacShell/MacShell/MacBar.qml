@@ -2257,7 +2257,7 @@ Scope {
         if (kind === "brightness") osdQuietBrightUntil = Math.max(osdQuietBrightUntil, t);
         else osdQuietVolUntil = Math.max(osdQuietVolUntil, t);
     }
-    // ── UI sounds (synthesized macOS-style set in ~/.local/share/sounds/macshell, see macshell-make-sounds.py) ──
+    // ── UI sounds (synthesized macOS-style set in ~/.local/share/sounds/macshell, see macshell-make-sounds) ──
     readonly property string soundDir: Quickshell.env("HOME") + "/.local/share/sounds/macshell"
     property var soundLast: ({})
     function playSound(name, vol) {
