@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/kanebo-title.jpg" alt="Kanebo OS" width="640">
+</p>
+
 # Kanebo OS
 
 **Kanebo OS** is a lightweight, fast, and easy-to-install **Arch Linux**-based live distribution. It is made for people who want a ready-to-use Arch system without the usual manual installation dance.
