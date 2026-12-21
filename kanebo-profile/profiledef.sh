@@ -16,6 +16,11 @@ file_permissions=(
   ["/usr/local/bin/kanebo-install"]="0:0:755"
   ["/usr/local/bin/kanebo-boot-mode"]="0:0:755"
   ["/usr/local/bin/kanebo-fetch"]="0:0:755"
+  ["/usr/share/kanebo/MacShell/MacShell/genius-lyrics"]="0:0:755"
+  ["/usr/share/kanebo/MacShell/MacShell/fixfont"]="0:0:755"
+  ["/usr/share/kanebo/MacShell/MacLock/genius-lyrics"]="0:0:755"
+  ["/usr/share/kanebo/MacShell/MacLock/spotify-canvas"]="0:0:755"
+  ["/usr/share/kanebo/MacShell/hypr-macshell/scripts/macshell-make-sounds"]="0:0:755"
   ["/etc/sudoers.d/10-wheel"]="0:0:440"
   ["/etc/shadow"]="0:0:400"
 )
