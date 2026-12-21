@@ -1,0 +1,9 @@
+[package]
+name = "kanebo-fetch"
+version = "0.1.0"
+edition = "2021"
+description = "Kanebo OS system information fetch"
+
+[[bin]]
+name = "kanebo-fetch"
+path = "src/main.rs"

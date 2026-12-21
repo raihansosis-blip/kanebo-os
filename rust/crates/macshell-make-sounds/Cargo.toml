@@ -1,0 +1,12 @@
+[package]
+name = "macshell-make-sounds"
+version = "0.1.0"
+edition = "2021"
+description = "Synthesize MacShell UI sounds"
+
+[[bin]]
+name = "macshell-make-sounds"
+path = "src/main.rs"
+
+[dependencies]
+rustfft = "6"

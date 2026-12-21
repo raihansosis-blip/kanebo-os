@@ -10,3 +10,6 @@ out/
 private-keys-v1.d/
 secring.gpg
 *.log
+
+# Rust build output
+rust/target/

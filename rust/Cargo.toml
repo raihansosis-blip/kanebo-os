@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kanebo-fetch",
+    "crates/kanebo-boot-mode",
+    "crates/genius-lyrics",
+    "crates/spotify-canvas",
+    "crates/macshell-make-sounds",
+    "crates/fixfont",
+]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

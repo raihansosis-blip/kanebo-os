@@ -1,0 +1,9 @@
+[package]
+name = "kanebo-boot-mode"
+version = "0.1.0"
+edition = "2021"
+description = "Exec the Kanebo OS installer"
+
+[[bin]]
+name = "kanebo-boot-mode"
+path = "src/main.rs"

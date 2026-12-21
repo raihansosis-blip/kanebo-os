@@ -1,0 +1,12 @@
+[package]
+name = "fixfont"
+version = "0.1.0"
+edition = "2021"
+description = "Patch QML font.family binding loops"
+
+[[bin]]
+name = "fixfont"
+path = "src/main.rs"
+
+[dependencies]
+regex = "1"

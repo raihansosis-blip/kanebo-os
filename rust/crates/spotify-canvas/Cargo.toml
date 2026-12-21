@@ -1,0 +1,14 @@
+[package]
+name = "spotify-canvas"
+version = "0.1.0"
+edition = "2021"
+description = "Spotify Canvas video fetcher for MacLock"
+
+[[bin]]
+name = "spotify-canvas"
+path = "src/main.rs"
+
+[dependencies]
+regex = "1"
+serde_json = "1"
+ureq = "2"
