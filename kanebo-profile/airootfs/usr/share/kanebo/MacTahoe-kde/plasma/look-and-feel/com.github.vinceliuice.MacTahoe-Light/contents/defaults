@@ -5,7 +5,7 @@ cursorTheme=MacTahoe-light
 ColorScheme=MacTahoeLight
 
 [kdeglobals][Icons]
-Theme=MacTahoe-light
+Theme=breeze
 
 [kdeglobals][KDE]
 LookAndFeelPackage=com.github.vinceliuice.MacTahoe-Light

@@ -29,6 +29,9 @@ if (panel.formFactor === "horizontal") {
 var kickoff = panel.addWidget("org.kde.plasma.kickoff")
 kickoff.currentConfigGroup = ["Shortcuts"]
 kickoff.writeConfig("global", "Alt+F1")
+// Kanebo: always show the Arch logo as the start button
+kickoff.currentConfigGroup = ["General"]
+kickoff.writeConfig("icon", "archlinux-logo")
 
 var bpanel = new Panel
 bpanel.location = "bottom"
