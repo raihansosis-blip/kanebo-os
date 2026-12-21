@@ -182,8 +182,8 @@ case "$DESKTOP_CHOICE" in
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   4)
-    DESKTOP_PKGS="plasma-meta konsole dolphin firefox kvantum sddm"
-    DESKTOP_NAME="KDE Plasma (MacTahoe)"
+    DESKTOP_PKGS="plasma-meta konsole dolphin firefox sddm python-dbus python-numpy plasma5support python-pillow python-magic pybind11 imagemagick"
+    DESKTOP_NAME="KDE Plasma (Material You)"
     ;;
   5)
     DESKTOP_PKGS="noctalia kitty rofi xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
@@ -499,12 +499,6 @@ if [[ -d /usr/share/kanebo/wallpapers ]]; then
   cp -a /usr/share/kanebo/wallpapers /mnt/usr/share/kanebo/wallpapers
 fi
 
-# MacTahoe KDE theme (for the KDE Plasma desktop option)
-if [[ -d /usr/share/kanebo/MacTahoe-kde ]]; then
-  install -d -m 755 /mnt/usr/share/kanebo
-  cp -a /usr/share/kanebo/MacTahoe-kde /mnt/usr/share/kanebo/MacTahoe-kde
-fi
-
 arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
 set -euo pipefail
 source /root/kanebo-install.env
@@ -540,6 +534,7 @@ for pkg in /usr/share/kanebo/packages/*.pkg.tar.zst; do
   [[ -e "$pkg" ]] || continue
   case "$(basename "$pkg")" in
     mangowm*) [[ "$DESKTOP_CHOICE" == "5" ]] || continue ;;
+    kde-material-you-colors*|python-materialyoucolor*|python-pywal16*) [[ "$DESKTOP_CHOICE" == "4" ]] || continue ;;
   esac
   pacman -U --noconfirm "$pkg"
 done
@@ -951,40 +946,26 @@ MANGO_BINDS_EOF
 fi
 
 if [[ "$DESKTOP_CHOICE" == "4" ]]; then
-  # Theme polish must never abort the install (the bootloader comes later)
+  # Theming must never abort the install (the bootloader comes later)
   set +e
-  echo ">>> Applying the MacTahoe theme to KDE Plasma..."
-  THEME_DIR=/usr/share/kanebo/MacTahoe-kde
+  echo ">>> Setting up KDE Material You Colors for $KAN_USER..."
   KAN_HOME="/home/$KAN_USER"
   KAN_CONF="$KAN_HOME/.config"
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
-      "$KAN_CONF" "$KAN_CONF/Kvantum" "$KAN_CONF/environment.d" \
+      "$KAN_CONF" "$KAN_CONF/autostart" \
       "$KAN_HOME/.local/share" "$KAN_HOME/.cache"
-  if [[ -d "$THEME_DIR" ]]; then
-    runuser -u "$KAN_USER" -- env HOME="$KAN_HOME" \
-        XDG_CONFIG_HOME="$KAN_CONF" \
-        XDG_DATA_HOME="$KAN_HOME/.local/share" \
-        XDG_CACHE_HOME="$KAN_HOME/.cache" \
-        bash -c "cd $THEME_DIR && bash install.sh -c dark" || true
-  fi
-  # Point Plasma at the MacTahoe look-and-feel, colors and widget style
-  cat > "$KAN_CONF/kdeglobals" <<EOF
-[General]
-ColorScheme=MacTahoeDark
 
-[KDE]
-LookAndFeelPackage=com.github.vinceliuice.MacTahoe-Dark
-widgetStyle=kvantum-dark
-EOF
-  cat > "$KAN_CONF/plasmarc" <<EOF
-[Theme]
-# The MacTahoe Plasma style's panel background does not render on Plasma 6.8
-# (qt.svg: link #path2410 is undefined) - keep the Breeze panel instead.
-# Window decorations, colors and Kvantum still come from MacTahoe.
-name=default
-EOF
-  printf '[General]\ntheme=MacTahoe\n' > "$KAN_CONF/Kvantum/kvantum.kvconfig"
-  printf 'QT_STYLE_OVERRIDE=kvantum\n' > "$KAN_CONF/environment.d/90-kvantum.conf"
+  # Start the Material You color generator automatically on login
+  cat > "$KAN_CONF/autostart/kde-material-you-colors.desktop" <<'KMUC_EOF'
+[Desktop Entry]
+Exec=kde-material-you-colors
+Icon=color-management
+Name=KDE Material You Colors
+Comment=Starts/Restarts background process
+Type=Application
+X-KDE-AutostartScript=true
+KMUC_EOF
+  chown "$KAN_USER:$KAN_USER" "$KAN_CONF/autostart/kde-material-you-colors.desktop"
 
   # Solid (non-transparent) popup menus: use the opaque dialog background variant
   if [[ -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz ]]; then
@@ -999,7 +980,7 @@ EOF
           /usr/share/plasma/desktoptheme/default/translucent/widgets/background.svgz || true
   fi
 
-  chown -R "$KAN_USER:$KAN_USER" "$KAN_CONF" "$KAN_HOME/.local" || true
+  chown -R "$KAN_USER:$KAN_USER" "$KAN_CONF" "$KAN_HOME/.local" "$KAN_HOME/.cache" || true
   set -e
 fi
 
