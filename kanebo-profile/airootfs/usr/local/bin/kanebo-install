@@ -106,7 +106,7 @@ echo
 echo "=========================================="
 echo "   CHOOSE A DESKTOP ENVIRONMENT"
 echo "=========================================="
-echo "1) LXQt (Openbox + SDDM) + Firefox + utilities"
+echo "1) LXQt (Openbox + SDDM) + utilities"
 echo "2) TTY Only (no desktop, GPU drivers are still installed)"
 echo "3) Hyprland + MacShell (macOS Tahoe style, Quickshell) + SDDM"
 echo "4) KDE Plasma (MacTahoe style) + SDDM"
@@ -776,6 +776,8 @@ WALL_EOF
 fi
 
 if [[ "$DESKTOP_CHOICE" == "5" ]]; then
+  # Config polish must never abort the install (the bootloader comes later)
+  set +e
   echo ">>> Setting up the MangoWM + Noctalia configuration for $KAN_USER..."
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
     "/home/$KAN_USER/.config" \
@@ -790,7 +792,8 @@ if [[ "$DESKTOP_CHOICE" == "5" ]]; then
     echo "exec_once=noctalia"
   } >> "/home/$KAN_USER/.config/mango/config.conf"
   cp -f /usr/share/backgrounds/kanebo.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" 2>/dev/null || true
-  chown -R "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/mango" "/home/$KAN_USER/Pictures"
+  chown -R "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/mango" "/home/$KAN_USER/Pictures" || true
+  set -e
 fi
 
 if [[ "$DESKTOP_CHOICE" == "4" ]]; then
@@ -825,11 +828,6 @@ name=MacTahoe-Dark
 EOF
   printf '[General]\ntheme=MacTahoe\n' > "$KAN_CONF/Kvantum/kvantum.kvconfig"
   printf 'QT_STYLE_OVERRIDE=kvantum\n' > "$KAN_CONF/environment.d/90-kvantum.conf"
-  # Wallpaper via the look-and-feel defaults (applied on first login)
-  LNF="$KAN_HOME/.local/share/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-Dark/contents/defaults"
-  if [[ -f "$LNF" ]] && ! grep -q '^\[Wallpaper\]' "$LNF"; then
-    printf '\n[Wallpaper]\nImage=%s/.local/share/wallpapers/MacTahoe-Dark/contents/images/3840x2160.jpeg\n' "$KAN_HOME" >> "$LNF"
-  fi
   chown -R "$KAN_USER:$KAN_USER" "$KAN_CONF" "$KAN_HOME/.local" || true
   set -e
 fi

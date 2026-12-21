@@ -82,7 +82,7 @@ if [ -n "${XDG_CURRENT_DESKTOP:-}" ]; then
 elif [ -n "${DESKTOP_SESSION:-}" ]; then
   WM="$DESKTOP_SESSION"
 else
-  for p in hyprland sway gnome-shell plasmashell kwin_wayland kwin_x11 i3 bspwm openbox xfwm4 awesome dwm qtile river labwc wayfire; do
+  for p in hyprland mango sway gnome-shell plasmashell kwin_wayland kwin_x11 i3 bspwm openbox xfwm4 awesome dwm qtile river labwc wayfire; do
     if pgrep -x "$p" >/dev/null 2>&1; then
       WM="$p"
       break

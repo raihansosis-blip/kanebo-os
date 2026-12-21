@@ -31,7 +31,7 @@ Whichever option you choose, the installer detects your GPU and installs the rig
 - **CLI installer** `kanebo-install` with **Single Boot (wipe disk)** and **Dualboot** modes (it only uses free space and leaves other systems alone), plus automatic UEFI/BIOS and GPU detection.
 - **Hyprland + MacShell** ready to use: the `hyprland.lua` config is prepared, MacShell is installed from the copy bundled in the ISO (no internet needed) and starts automatically at login.
 - **Styled terminal**: kitty comes with a transparent, blurred macOS-style look.
-- **SDDM** defaults to the plain Hyprland session (`uwsm` is installed as well), and the Kanebo wallpaper is applied at login.
+- **SDDM** is set up for every desktop option; for the Hyprland option it defaults to the plain Hyprland session (`uwsm` is installed as well) and the Kanebo wallpaper is applied at login.
 - **AUR-ready**: `[multilib]` is enabled, `base-devel` + `git` are installed and **yay** is preinstalled, so the AUR works right after install without building anything.
 - **NetworkManager** (`nmcli` / `nmtui`) for network connections.
 - **PipeWire** + WirePlumber for audio.
