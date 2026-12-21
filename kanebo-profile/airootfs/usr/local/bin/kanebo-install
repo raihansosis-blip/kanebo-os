@@ -499,6 +499,12 @@ if [[ -d /usr/share/kanebo/wallpapers ]]; then
   cp -a /usr/share/kanebo/wallpapers /mnt/usr/share/kanebo/wallpapers
 fi
 
+# Bundled Bibata cursor theme (extracted by the Hyprland + MacShell setup)
+if [[ -d /usr/share/kanebo/themes ]]; then
+  install -d -m 755 /mnt/usr/share/kanebo
+  cp -a /usr/share/kanebo/themes /mnt/usr/share/kanebo/themes
+fi
+
 arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
 set -euo pipefail
 source /root/kanebo-install.env
@@ -617,6 +623,7 @@ hl.monitor({
     scale    = 1,
 })
 
+hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland")
@@ -729,6 +736,15 @@ HYPRLUA_EOF
     cp -f /usr/share/kanebo/wallpapers/*.jpg "/home/$KAN_USER/Pictures/Wallpapers/" 2>/dev/null || true
   fi
 
+  # Bibata Modern Ice cursor theme (default cursor for Hyprland + MacShell, 24px = Medium)
+  if [[ -f /usr/share/kanebo/themes/Bibata-Modern-Ice.tar.xz ]]; then
+    install -d -m 755 /usr/share/icons
+    tar --no-same-owner -xJf /usr/share/kanebo/themes/Bibata-Modern-Ice.tar.xz -C /usr/share/icons
+    chmod -R a+rX /usr/share/icons/Bibata-Modern-Ice
+  else
+    echo "WARNING: bundled Bibata cursor theme is missing; Hyprland will use its default cursor"
+  fi
+
   # Open Runde font (MacShell default font)
   if [[ -d /usr/share/kanebo/fonts/open-runde ]]; then
     install -d -m 755 /usr/share/fonts/OTF/open-runde
@@ -763,6 +779,19 @@ confirm_os_window_close 0
 font_family Noto Sans Mono
 font_size 11
 KITTY_EOF
+
+  # Match the Hyprland cursor in GTK apps (do not overwrite user settings)
+  for gtkdir in gtk-3.0 gtk-4.0; do
+    GTK_SETTINGS="/home/$KAN_USER/.config/$gtkdir/settings.ini"
+    if [[ ! -e "$GTK_SETTINGS" ]]; then
+      install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.config/$gtkdir"
+      cat > "$GTK_SETTINGS" <<'GTK_EOF'
+[Settings]
+gtk-cursor-theme-name=Bibata-Modern-Ice
+gtk-cursor-theme-size=24
+GTK_EOF
+    fi
+  done
 
   chown -R "$KAN_USER:$KAN_USER" \
     "/home/$KAN_USER/.config" \
