@@ -412,6 +412,12 @@ if [[ -d /usr/share/kanebo/MacShell ]]; then
   cp -a /usr/share/kanebo/MacShell /mnt/usr/share/kanebo/MacShell
 fi
 
+# Prebuilt AUR helper (yay-bin) so the AUR works without building anything
+if [[ -d /usr/share/kanebo/packages ]]; then
+  install -d -m 755 /mnt/usr/share/kanebo
+  cp -a /usr/share/kanebo/packages /mnt/usr/share/kanebo/packages
+fi
+
 arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
 set -euo pipefail
 source /root/kanebo-install.env
@@ -441,6 +447,11 @@ printf '%s:%s\n' "$KAN_USER" "$KAN_USER_PASS" | chpasswd
 mkdir -p /etc/sudoers.d
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > /etc/sudoers.d/10-wheel
 chmod 440 /etc/sudoers.d/10-wheel
+
+# AUR helper (yay-bin) from the ISO: the AUR works without building anything
+if compgen -G "/usr/share/kanebo/packages/*.pkg.tar.zst" > /dev/null; then
+  pacman -U --noconfirm /usr/share/kanebo/packages/*.pkg.tar.zst
+fi
 
 systemctl enable NetworkManager
 systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
