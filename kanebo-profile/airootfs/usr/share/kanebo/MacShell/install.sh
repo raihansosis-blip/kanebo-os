@@ -1659,7 +1659,7 @@ SHIM
 # a zip download (instead of a git clone / release tarball) loses the executable bit
 fix_modes() { # fix_modes <installed folder>
     [ -d "$1" ] || return 0
-    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name genius-lyrics -o -name spotify-canvas -o -name macshell-make-sounds -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
+    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name genius-lyrics -o -name spotify-canvas -o -name macshell-make-sounds -o -name fixfont -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
     return 0
 }
 
