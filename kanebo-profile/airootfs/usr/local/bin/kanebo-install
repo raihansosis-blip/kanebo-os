@@ -985,6 +985,13 @@ name=default
 EOF
   printf '[General]\ntheme=MacTahoe\n' > "$KAN_CONF/Kvantum/kvantum.kvconfig"
   printf 'QT_STYLE_OVERRIDE=kvantum\n' > "$KAN_CONF/environment.d/90-kvantum.conf"
+
+  # Solid (non-transparent) popup menus: use the opaque dialog background variant
+  if [[ -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz ]]; then
+    cp -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz \
+          /usr/share/plasma/desktoptheme/default/dialogs/background.svgz || true
+  fi
+
   chown -R "$KAN_USER:$KAN_USER" "$KAN_CONF" "$KAN_HOME/.local" || true
   set -e
 fi
