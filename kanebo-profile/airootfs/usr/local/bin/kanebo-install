@@ -249,6 +249,9 @@ else
   fi
 
   read -r FREE_START FREE_END FREE_SIZE <<< "$FREE_INFO"
+  # parted menolak partisi yang berakhir tepat di ujung disk; sisakan 1 MiB dan mulai minimal 1 MiB
+  FREE_END=$(awk "BEGIN{printf \"%.2f\", $FREE_END - 1}")
+  FREE_START=$(awk "BEGIN{printf \"%.2f\", ($FREE_START < 1 ? 1 : $FREE_START)}")
   BEFORE_PARTS=$(lsblk -lnpo NAME "$DISK" | tail -n +2 | sort)
 
   if [[ "$BOOT_MODE" == "UEFI" ]]; then
