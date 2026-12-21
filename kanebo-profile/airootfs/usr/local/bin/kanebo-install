@@ -990,6 +990,13 @@ EOF
   if [[ -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz ]]; then
     cp -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz \
           /usr/share/plasma/desktoptheme/default/dialogs/background.svgz || true
+    # With the blur effect enabled Plasma uses the translucent/ variants for popups
+    cp -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz \
+          /usr/share/plasma/desktoptheme/default/translucent/dialogs/background.svgz || true
+  fi
+  if [[ -f /usr/share/plasma/desktoptheme/default/widgets/background.svgz ]]; then
+    cp -f /usr/share/plasma/desktoptheme/default/widgets/background.svgz \
+          /usr/share/plasma/desktoptheme/default/translucent/widgets/background.svgz || true
   fi
 
   chown -R "$KAN_USER:$KAN_USER" "$KAN_CONF" "$KAN_HOME/.local" || true
