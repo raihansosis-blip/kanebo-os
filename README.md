@@ -39,6 +39,18 @@ Whichever option you choose, the installer asks which GPU driver to install (Int
 - **Kanebo branding**: wallpaper, `os-release`, motd, and installer configuration.
 - **Rolling release** with the official Arch Linux repositories.
 
+## Rust helpers
+
+The Kanebo-owned scripts and MacShell's Python helpers are implemented in Rust. Prebuilt binaries are committed under `kanebo-profile/airootfs`, so building the ISO does not require a Rust toolchain. See [`rust/README.md`](rust/README.md) for the component list; rebuild and install them with:
+
+```bash
+cd rust
+cargo test --release
+./build.sh
+```
+
+The QML interface, GLSL shaders, and archiso shell hooks remain in their native formats.
+
 ## Hyprland + MacShell
 
 If you pick option **3**, the installer will:

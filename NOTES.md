@@ -42,6 +42,21 @@ Repositori ada dua (keduanya milik `raihansosis-blip`):
 
 Setiap perubahan di `kanebo-profile/` biasanya di-commit dan di-push ke **kedua** repo.
 
+## Rust helpers
+
+`kanebo-fetch`, `kanebo-boot-mode`, `genius-lyrics`, `spotify-canvas`,
+`macshell-make-sounds`, and `fixfont` are built from the Cargo workspace in
+`rust/`. The release binaries are committed into `kanebo-profile/airootfs`, so
+`mkarchiso` does not need a Rust toolchain.
+
+After changing Rust sources:
+
+```bash
+cd rust
+cargo test --release
+./build.sh   # builds, copies binaries into airootfs, refreshes scripts.zip
+```
+
 ## Build ISO
 
 ```bash

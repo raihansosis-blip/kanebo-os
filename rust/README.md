@@ -33,3 +33,11 @@ source change.
 
 The release binary is dynamically linked against the system glibc, matching
 the Arch Linux packages in the ISO.
+
+## Usage notes
+
+- `fixfont` is a development helper: run it from the MacShell config directory
+  (`fixfont [--dry]`) to patch `font.family: Fonts.forWeight(font.weight, ...)`
+  binding loops.
+- The MacShell helpers are invoked directly from QML and installer scripts and
+  no longer require `python3` or `numpy`.
