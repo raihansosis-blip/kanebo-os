@@ -771,6 +771,11 @@ if [[ "$BOOT_MODE" == "UEFI" ]]; then
     done < <(efibootmgr | awk '/^Boot[0-9A-Fa-f]+.*Kanebo/ {sub(/^Boot/,"",$1); sub(/\*/,"",$1); print $1}')
   fi
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kanebo --recheck --force
+  # Fallback removable path: disk tetap bisa boot walau entri NVRAM hilang/berubah
+  if [[ -f /boot/efi/EFI/Kanebo/grubx64.efi ]]; then
+    mkdir -p /boot/efi/EFI/BOOT
+    cp -f /boot/efi/EFI/Kanebo/grubx64.efi /boot/efi/EFI/BOOT/BOOTX64.EFI
+  fi
 else
   if [[ "$INSTALL_MODE" == "2" ]]; then
     echo ">>> Dualboot BIOS: installing GRUB to the MBR of $DISK."
