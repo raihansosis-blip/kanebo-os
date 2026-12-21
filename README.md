@@ -14,7 +14,7 @@ Kanebo OS sits on top of Arch Linux and follows the same rolling release model: 
 
 | Option | Desktop | What you get |
 | --- | --- | --- |
-| **1** | **LXQt** | The classic, lightweight choice: LXQt + Openbox + SDDM + Firefox + the usual daily utilities. |
+| **1** | **LXQt** | The classic, lightweight choice: LXQt + Openbox + SDDM + the usual daily utilities. |
 | **2** | **TTY Only** | No desktop at all, just the terminal. Great for servers, or if you want to build your own desktop later. |
 | **3** | **Hyprland + MacShell** | The **Hyprland** Wayland compositor, dressed up like macOS Tahoe with **[MacShell](https://github.com/0-ss/MacShell)** (Quickshell): menu bar, a Dock with the *Liquid Glass* effect, Spotlight, Control Center, desktop widgets, and the MacLock lock screen. Installed and enabled for you. |
 
