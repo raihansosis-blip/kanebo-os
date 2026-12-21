@@ -86,18 +86,28 @@ while true; do
   printf "Password for %s: " "$KAN_USER"
   read -r -s KAN_USER_PASS
   echo
+  [[ -n "$KAN_USER_PASS" ]] || { echo "The password cannot be empty. Try again."; continue; }
   printf "Confirm password: "
   read -r -s KAN_USER_PASS2
   echo
   [[ "$KAN_USER_PASS" == "$KAN_USER_PASS2" ]] && break
   echo "Passwords do not match. Try again."
 done
+if (( ${#KAN_USER_PASS} < 8 )); then
+  printf "WARNING: The password is shorter than 8 characters. Continue? [y/N]: "
+  read -r CONFIRM
+  [[ "${CONFIRM,,}" == "y" ]] || { echo "Cancelled."; exit 1; }
+fi
 
 printf "Root password: "
 read -r -s KAN_ROOT_PASS
 echo
 if [[ -z "$KAN_ROOT_PASS" ]]; then
   printf "WARNING: An empty root password leaves root without a password. Continue? [y/N]: "
+  read -r CONFIRM
+  [[ "${CONFIRM,,}" == "y" ]] || { echo "Cancelled."; exit 1; }
+elif (( ${#KAN_ROOT_PASS} < 8 )); then
+  printf "WARNING: The root password is shorter than 8 characters. Continue? [y/N]: "
   read -r CONFIRM
   [[ "${CONFIRM,,}" == "y" ]] || { echo "Cancelled."; exit 1; }
 fi
@@ -323,16 +333,11 @@ else
   wipefs -a "$ROOT_PART" 2>/dev/null || true
 fi
 
-if [[ -n "$EFI_PART" ]]; then
-  wipefs -a "$ROOT_PART" 2>/dev/null || true
-  mkfs.ext4 -F -L KANEBO_ROOT "$ROOT_PART"
-  if [[ "${NEW_ESP:-1}" == "1" ]]; then
-    wipefs -a "$EFI_PART" 2>/dev/null || true
-    mkfs.fat -F 32 -n KANEBO_EFI "$EFI_PART"
-  fi
-else
-  wipefs -a "$ROOT_PART" 2>/dev/null || true
-  mkfs.ext4 -F -L KANEBO_ROOT "$ROOT_PART"
+wipefs -a "$ROOT_PART" 2>/dev/null || true
+mkfs.ext4 -F -L KANEBO_ROOT "$ROOT_PART"
+if [[ -n "$EFI_PART" && "${NEW_ESP:-1}" == "1" ]]; then
+  wipefs -a "$EFI_PART" 2>/dev/null || true
+  mkfs.fat -F 32 -n KANEBO_EFI "$EFI_PART"
 fi
 
 mount "$ROOT_PART" /mnt
@@ -852,7 +857,13 @@ if [[ "$INSTALL_MODE" == "2" ]]; then
   grep -q '^GRUB_DISABLE_OS_PROBER=false' /etc/default/grub 2>/dev/null || echo 'GRUB_DISABLE_OS_PROBER=false' >> /etc/default/grub
 fi
 
-grep -q 'etc/os-release' /etc/pacman.conf || sed -i '/^\[options\]/a NoUpgrade = etc/os-release etc/issue etc/motd' /etc/pacman.conf
+if ! grep -q 'etc/os-release' /etc/pacman.conf; then
+  if grep -q '^NoUpgrade' /etc/pacman.conf; then
+    sed -i '/^NoUpgrade/ s|$| etc/os-release etc/issue etc/motd|' /etc/pacman.conf
+  else
+    sed -i '/^\[options\]/a NoUpgrade = etc/os-release etc/issue etc/motd' /etc/pacman.conf
+  fi
+fi
 rm -f /etc/os-release /etc/issue
 
 cat > /etc/os-release <<OSREL_EOF
