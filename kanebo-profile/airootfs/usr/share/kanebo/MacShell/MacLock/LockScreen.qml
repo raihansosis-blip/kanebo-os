@@ -1119,7 +1119,7 @@ Item {
             if (media.pl && (ls.spotifyTrackId !== "" || (media.pl.identity || "").toLowerCase().indexOf("spotify") >= 0)) {
                 canvasProc.running = false;
                 var arg = ls.spotifyTrackId !== "" ? ls.spotifyTrackId : ((media.pl.trackArtist || "") + " " + (media.pl.trackTitle || ""));
-                canvasProc.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/MacLock/spotify-canvas.py", arg];
+                canvasProc.command = [Quickshell.env("HOME") + "/.config/quickshell/MacLock/spotify-canvas", arg];
                 canvasProc.running = true;
             }
         }
