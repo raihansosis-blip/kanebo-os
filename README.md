@@ -24,11 +24,11 @@ Kanebo OS sits on top of Arch Linux and follows the same rolling release model: 
 | **4** | **KDE Plasma (MacTahoe)** | KDE Plasma with the **[MacTahoe](https://github.com/vinceliuice/MacTahoe-kde)** theme (macOS Tahoe-style window decorations, colors, Kvantum widget style, and wallpapers), plus SDDM. |
 | **5** | **MangoWM + Noctalia** | The **MangoWM** Wayland compositor (dwl-based, smooth animations) with the **Noctalia** desktop shell, plus SDDM. MangoWM is bundled in the ISO, so no AUR build is needed. |
 
-Whichever option you choose, the installer detects your GPU and installs the right drivers (Intel, AMD, NVIDIA, or virtual graphics).
+Whichever option you choose, the installer asks which GPU driver to install (Intel, AMD, NVIDIA Turing or newer, NVIDIA older, virtual graphics, or none).
 
 ## Features
 
-- **CLI installer** `kanebo-install` with **Single Boot (wipe disk)** and **Dualboot** modes (it only uses free space and leaves other systems alone), plus automatic UEFI/BIOS and GPU detection.
+- **CLI installer** `kanebo-install` with **Single Boot (wipe disk)** and **Dualboot** modes (it only uses free space and leaves other systems alone), plus automatic UEFI/BIOS detection and a GPU driver menu.
 - **Hyprland + MacShell** ready to use: the `hyprland.lua` config is prepared, MacShell is installed from the copy bundled in the ISO (no internet needed) and starts automatically at login.
 - **Styled terminal**: kitty comes with a transparent, blurred macOS-style look.
 - **SDDM** is set up for every desktop option; for the Hyprland option it defaults to the plain Hyprland session (`uwsm` is installed as well) and the Kanebo wallpaper is applied at login.

@@ -4,6 +4,7 @@ set -euo pipefail
 echo "=========================================="
 echo "        KANEBO LINUX CLI INSTALLER"
 echo "=========================================="
+echo "Hayu, naon? Rek nginstal?"
 echo
 
 if [[ $EUID -ne 0 ]]; then
@@ -22,9 +23,28 @@ echo
 sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf || true
 
 echo ">>> Checking the network and the pacman repositories..."
-if ! pacman -Sy --noconfirm >/dev/null 2>&1; then
-  echo "ERROR: Failed to sync the repositories. Check your connection (nmcli / nmtui / iwctl)."
-  exit 1
+while ! pacman -Sy --noconfirm >/dev/null 2>&1; do
+  echo "ERROR: Failed to sync the repositories - this usually means there is no internet yet."
+  echo "       On Wi-Fi, connect with nmtui first (Activate a connection)."
+  read -r -p "Open nmtui now? [Y/n]: " OPEN_NMTUI || exit 1
+  if [[ "${OPEN_NMTUI,,}" == "n" ]]; then
+    echo "Connect to the network, then run kanebo-install again."
+    exit 1
+  fi
+  nmtui || true
+  echo ">>> Retrying..."
+done
+
+# Pick the fastest nearby mirrors so the install is not slow
+if command -v reflector >/dev/null 2>&1; then
+  echo ">>> Picking the fastest mirrors (reflector)..."
+  if timeout 30 reflector --country Indonesia,Singapore,Malaysia --latest 10 \
+      --protocol https --sort rate --save /tmp/kanebo-mirrorlist 2>/dev/null \
+     && grep -q '^Server' /tmp/kanebo-mirrorlist; then
+    cp /tmp/kanebo-mirrorlist /etc/pacman.d/mirrorlist
+    pacman -Syy --noconfirm >/dev/null 2>&1 || true
+  fi
+  rm -f /tmp/kanebo-mirrorlist
 fi
 
 echo
@@ -158,7 +178,7 @@ case "$DESKTOP_CHOICE" in
       bluez bluez-utils inotify-tools \
       inter-font noto-fonts noto-fonts-emoji papirus-icon-theme ttf-dejavu \
       rsync jq python python-numpy playerctl kitty zenity wtype ffmpeg imagemagick fastfetch curl \
-      power-profiles-daemon firefox sddm uwsm"
+      firefox sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   4)
@@ -193,30 +213,50 @@ echo ">>> Boot mode: $BOOT_MODE"
 echo ">>> Mode: $INSTALL_MODE_NAME"
 echo ">>> Desktop: $DESKTOP_NAME"
 
-echo ">>> Detecting GPU..."
+echo "=========================================="
+echo "        CHOOSE YOUR GPU DRIVER"
+echo "=========================================="
+echo "1) Intel"
+echo "2) AMD"
+echo "3) NVIDIA (Turing or newer: GTX 16xx / RTX 20xx+)"
+echo "4) NVIDIA (Maxwell / Pascal / Volta and older)"
+echo "5) Virtual machine / generic (mesa)"
+echo "6) Skip GPU drivers"
+echo
+read -r -p "Enter your choice [1-6]: " GPU_CHOICE
+
 GPU_PKGS="mesa"
-GPU_LINE=$(lspci | grep -iE 'vga|3d|display' || true)
-if echo "$GPU_LINE" | grep -qi 'nvidia'; then
-  if echo "$GPU_LINE" | grep -qE '(TU|GA|AD|GB)[0-9]{3}'; then
-    # Turing and newer (GTX 16xx/RTX 20xx+): open kernel module
+case "$GPU_CHOICE" in
+  1)
+    GPU_PKGS="mesa vulkan-intel lib32-vulkan-intel"
+    GPU_VENDOR="Intel"
+    ;;
+  2)
+    GPU_PKGS="mesa vulkan-radeon lib32-vulkan-radeon"
+    GPU_VENDOR="AMD"
+    ;;
+  3)
     GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-open-dkms dkms linux-headers"
     GPU_VENDOR="NVIDIA (Turing or newer, nvidia-open)"
-  else
-    # Maxwell/Pascal/Volta and older: proprietary kernel module
+    ;;
+  4)
     GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-dkms dkms linux-headers"
     GPU_VENDOR="NVIDIA (older, nvidia-dkms)"
     echo "    Note: very old NVIDIA cards (Kepler and older) may need the legacy 470xx driver."
-  fi
-elif echo "$GPU_LINE" | grep -qi 'amd\|ati\|radeon'; then
-  GPU_PKGS="mesa vulkan-radeon lib32-vulkan-radeon"
-  GPU_VENDOR="AMD"
-elif echo "$GPU_LINE" | grep -qi 'intel'; then
-  GPU_PKGS="mesa vulkan-intel lib32-vulkan-intel"
-  GPU_VENDOR="Intel"
-else
-  GPU_VENDOR="Virtual/Generic (mesa)"
-fi
-echo ">>> Detected GPU: $GPU_VENDOR"
+    ;;
+  5)
+    GPU_VENDOR="Virtual/Generic (mesa)"
+    ;;
+  6)
+    GPU_PKGS=""
+    GPU_VENDOR="None (skipped)"
+    ;;
+  *)
+    echo "ERROR: Invalid choice."
+    exit 1
+    ;;
+esac
+echo ">>> GPU driver: $GPU_VENDOR"
 echo
 
 echo ">>> Cleaning up old mounts and swap..."
@@ -359,7 +399,7 @@ fi
 
 echo ">>> Installing the base system + $DESKTOP_NAME ..."
 BASE_PKGS="base linux linux-firmware sudo networkmanager wpa_supplicant ca-certificates grub \
-  vim nano less man-db bash-completion base-devel git os-prober pciutils fuse3 \
+  vim nano less man-db bash-completion base-devel git os-prober pciutils fuse3 reflector \
   pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils \
   zram-generator"
 
@@ -422,7 +462,10 @@ genfstab -U /mnt > /mnt/etc/fstab
 chmod 600 /mnt/root/kanebo-install.env
 
 # Network for the chroot: use the live environment DNS (it may be the local router, not 1.1.1.1)
-if [[ -s /etc/resolv.conf ]]; then
+# Prefer the real upstream servers: /etc/resolv.conf may be the systemd-resolved stub (127.0.0.53)
+if [[ -s /run/systemd/resolve/resolv.conf ]]; then
+  cp -L /run/systemd/resolve/resolv.conf /mnt/etc/resolv.conf
+elif [[ -s /etc/resolv.conf ]]; then
   cp -L /etc/resolv.conf /mnt/etc/resolv.conf
 else
   printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\n" > /mnt/etc/resolv.conf
@@ -506,6 +549,17 @@ systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.se
 systemctl enable systemd-timesyncd
 systemctl enable fstrim.timer
 
+# Keep the pacman mirrors fast: reflector picks the fastest nearby mirrors weekly
+install -d -m 755 /etc/xdg/reflector
+cat > /etc/xdg/reflector/reflector.conf <<'REFL_EOF'
+--country Indonesia,Singapore,Malaysia
+--protocol https
+--latest 10
+--sort rate
+--save /etc/pacman.d/mirrorlist
+REFL_EOF
+systemctl enable reflector.timer
+
 # zram as swap (useful on machines with little RAM)
 cat > /etc/systemd/zram-generator.conf <<'ZRAM_EOF'
 [zram0]
@@ -518,11 +572,10 @@ if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" || "$DESKTOP_CHOICE" 
 fi
 
 if [[ "$DESKTOP_CHOICE" == "3" ]]; then
-  # Bluetooth + power management (Hyprland/MacShell only)
+  # Bluetooth (Hyprland/MacShell only)
   if [[ "$ENABLE_BT" == "y" ]]; then
     systemctl enable bluetooth
   fi
-  systemctl enable power-profiles-daemon
 
   # SDDM default session = plain Hyprland (not "Hyprland (uwsm-managed)").
   install -d -m 755 /var/lib/sddm
@@ -570,10 +623,11 @@ hl.config({
     general = {
         gaps_in  = 5,
         gaps_out = 12,
-        border_size = 2,
+        -- macOS-style windows: no colored border (MacShell draws its own glass)
+        border_size = 0,
         col = {
-            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
-            inactive_border = "rgba(595959aa)",
+            active_border   = "rgba(00000000)",
+            inactive_border = "rgba(00000000)",
         },
         resize_on_border = false,
         allow_tearing = false,
@@ -800,20 +854,99 @@ if [[ "$DESKTOP_CHOICE" == "5" ]]; then
   # Config polish must never abort the install (the bootloader comes later)
   set +e
   echo ">>> Setting up the MangoWM + Noctalia configuration for $KAN_USER..."
+  MANGO_DIR="/home/$KAN_USER/.config/mango"
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
     "/home/$KAN_USER/.config" \
-    "/home/$KAN_USER/.config/mango" \
+    "$MANGO_DIR" "$MANGO_DIR/cfg" \
     "/home/$KAN_USER/Pictures" \
-    "/home/$KAN_USER/Pictures/Wallpapers"
-  cp -f /etc/mango/config.conf "/home/$KAN_USER/.config/mango/config.conf"
-  sed -i 's|spawn,foot|spawn,kitty|' "/home/$KAN_USER/.config/mango/config.conf"
+    "/home/$KAN_USER/Pictures/Wallpapers" \
+    "/home/$KAN_USER/Pictures/Screenshots"
+  cp -f /etc/mango/config.conf "$MANGO_DIR/config.conf"
+  sed -i 's|spawn,foot|spawn,kitty|' "$MANGO_DIR/config.conf"
+
+  # Autostart is kept in its own file (same layout as the upstream examples)
+  cat > "$MANGO_DIR/cfg/autostart.conf" <<'MANGO_AUTOSTART_EOF'
+# Kanebo OS - autostart (runs once when MangoWM starts)
+exec_once=noctalia
+MANGO_AUTOSTART_EOF
+
+  # Extra key bindings, organized in one file so they are easy to find and edit.
+  # The package defaults stay in config.conf; these are added on top.
+  cat > "$MANGO_DIR/cfg/keybinds.conf" <<'MANGO_BINDS_EOF'
+# ============================================================
+#  Kanebo OS - MangoWM key bindings
+#  Format: bind=MODIFIERS,KEY,dispatcher,param
+#  Modifiers: SUPER CTRL ALT SHIFT (combine with +)
+#  Reload after editing: SUPER+SHIFT+R  (or: mmsg dispatch reload_config)
+# ============================================================
+
+# ---- Applications -----------------------------------------
+bind=SUPER,Return,spawn,kitty
+bind=SUPER,Space,spawn,rofi -show drun
+bind=SUPER,D,spawn,rofi -show drun
+
+# ---- Window management -------------------------------------
+bind=SUPER,Q,killclient,
+bind=SUPER,F,togglefullscreen,
+bind=SUPER+SHIFT,F,togglefloating,
+bind=SUPER+SHIFT,M,togglemaximizescreen,
+bind=SUPER+SHIFT,Q,quit,
+bind=SUPER+SHIFT,R,reload_config,
+
+# ---- Focus and move ----------------------------------------
+bind=SUPER,H,focusdir,left
+bind=SUPER,L,focusdir,right
+bind=SUPER,K,focusdir,up
+bind=SUPER,J,focusdir,down
+bind=SUPER+SHIFT,H,move_client,left
+bind=SUPER+SHIFT,L,move_client,right
+bind=SUPER+SHIFT,K,move_client,up
+bind=SUPER+SHIFT,J,move_client,down
+
+# ---- Tags (workspaces) -------------------------------------
+bind=SUPER,1,view,1,0
+bind=SUPER,2,view,2,0
+bind=SUPER,3,view,3,0
+bind=SUPER,4,view,4,0
+bind=SUPER,5,view,5,0
+bind=SUPER,6,view,6,0
+bind=SUPER,7,view,7,0
+bind=SUPER,8,view,8,0
+bind=SUPER,9,view,9,0
+bind=SUPER+SHIFT,1,tag,1,0
+bind=SUPER+SHIFT,2,tag,2,0
+bind=SUPER+SHIFT,3,tag,3,0
+bind=SUPER+SHIFT,4,tag,4,0
+bind=SUPER+SHIFT,5,tag,5,0
+bind=SUPER+SHIFT,6,tag,6,0
+bind=SUPER+SHIFT,7,tag,7,0
+bind=SUPER+SHIFT,8,tag,8,0
+bind=SUPER+SHIFT,9,tag,9,0
+
+# ---- Screenshots -------------------------------------------
+bind=SUPER+SHIFT,S,spawn_shell,grim -g "$(slurp)" "$HOME/Pictures/Screenshots/$(date +%Y%m%d-%H%M%S).png"
+bind=NONE,Print,spawn_shell,grim "$HOME/Pictures/Screenshots/$(date +%Y%m%d-%H%M%S).png"
+
+# ---- Media and hardware keys --------------------------------
+bind=NONE,XF86AudioRaiseVolume,spawn,wpctl set-volume @DEFAULT_SINK@ 5%+
+bind=NONE,XF86AudioLowerVolume,spawn,wpctl set-volume @DEFAULT_SINK@ 5%-
+bind=NONE,XF86AudioMute,spawn,wpctl set-mute @DEFAULT_SINK@ toggle
+bind=NONE,XF86AudioPlay,spawn,playerctl play-pause
+bind=NONE,XF86AudioNext,spawn,playerctl next
+bind=NONE,XF86AudioPrev,spawn,playerctl previous
+bind=NONE,XF86MonBrightnessUp,spawn,brightnessctl s +5%
+bind=NONE,XF86MonBrightnessDown,spawn,brightnessctl s 5%-
+MANGO_BINDS_EOF
+
   {
     echo
     echo "# Kanebo OS"
-    echo "exec_once=noctalia"
-  } >> "/home/$KAN_USER/.config/mango/config.conf"
+    echo "source=$MANGO_DIR/cfg/autostart.conf"
+    echo "source=$MANGO_DIR/cfg/keybinds.conf"
+  } >> "$MANGO_DIR/config.conf"
+
   cp -f /usr/share/backgrounds/kanebo.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" 2>/dev/null || true
-  chown -R "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/mango" "/home/$KAN_USER/Pictures" || true
+  chown -R "$KAN_USER:$KAN_USER" "$MANGO_DIR" "/home/$KAN_USER/Pictures" || true
   set -e
 fi
 
@@ -917,7 +1050,15 @@ umount -R /mnt 2>/dev/null || true
 
 echo
 echo "=========================================="
-echo "   Installation complete! You can reboot now."
+echo "   Installation complete!"
 echo "   Boot mode: $BOOT_MODE"
 echo "   Desktop: $DESKTOP_NAME"
 echo "=========================================="
+echo
+echo "   Rebooting in 5 seconds (Ctrl+C to cancel)..."
+for i in 5 4 3 2 1; do
+  echo -n "   $i..."
+  sleep 1
+done
+echo
+reboot

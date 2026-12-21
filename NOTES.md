@@ -8,8 +8,23 @@ cara build, cara rilis, dan cara update.
 - Rilis terakhir: **v1.16** (lihat halaman [Releases](https://github.com/raihansosis-blip/kanebo-os/releases)).
 - Yang sudah diuji (di QEMU/OVMF): boot BIOS + UEFI, instalasi bersih untuk opsi KDE,
   MangoWM + Noctalia, dan TTY; instalasi dualboot Windows (GRUB mendeteksi dan me-chainload Windows).
-- Belum diuji: hardware asli (driver NVIDIA, Wi-Fi, suspend), opsi Hyprland dengan ISO terbaru,
-  dan Windows yang benar-benar boot setelah dualboot.
+- Sudah diuji di **hardware asli** (ThinkPad X280, Intel i7-8650U, 21 Des 2026): semua 5 opsi
+  desktop berhasil di-install dengan dualboot (Hyprland, KDE, MangoWM, TTY, LXQt).
+- Belum diuji: driver NVIDIA asli, suspend/resume, dan Windows yang benar-benar boot setelah dualboot.
+
+### Temuan uji hardware (21 Des 2026)
+
+| # | Temuan | Status perbaikan |
+| - | --- | --- |
+| 1 | Wi-Fi live tidak bisa dipakai: NetworkManager tidak jalan, `iwctl` konek tapi sistem dianggap offline | Diperbaiki: NetworkManager aktif di live, `wpa_supplicant` ditambahkan, `iwd` dihapus, pesan diganti arahan `nmtui` |
+| 2 | Border biru di window Hyprland (kitty) | Diperbaiki: `border_size = 0`, warna border transparan |
+| 3 | Bar KDE MacTahoe terlihat biru dan jam terpotong | Diperbaiki: wallpaper MacTahoe gelap dipasang, tinggi panel minimal 40 px, font jam 10 pt |
+| 4 | Boot live ke-4 gagal: `rootfs`/`/dev/disk/by-label/KANEBO` tidak ditemukan | Bukan ISO: log menunjukkan error USB (`device descriptor read/64, error -71`) - flashdisk/port USB. Coba port lain atau flashdisk lain |
+| 5 | MangoWM tanpa keybinds yang dikenal | Diperbaiki: `~/.config/mango/cfg/keybinds.conf` (Super-based) + autostart.conf |
+| 6-7 | TTY Only dan LXQt | Berjalan normal |
+| 8 | Mirror pacman lambat | Diperbaiki: reflector memilih mirror tercepat saat install + `reflector.timer` di sistem target |
+| 9 | Minta pilihan GPU manual dan power management dihapus | Diperbaiki: menu pilihan GPU di installer, `power-profiles-daemon` dihapus |
+
 
 ## Struktur
 
@@ -73,4 +88,6 @@ Untuk UEFI tambahkan dua `-drive if=pflash`: `OVMF_CODE.4m.fd` (readonly) dan sa
 - Belum ada opsi enkripsi disk (LUKS) dan firewall default di sistem hasil instalasi.
 - Rilis belum di-sign (hanya SHA256).
 - Installer masih berbasis teks CLI (belum ada GUI).
-- Opsi LXQt dan Hyprland + MacShell perlu diuji ulang dengan ISO terbaru.
+- Boot live dari USB kadang gagal karena masalah USB fisik (`error -71`); bukan dari ISO.
+- KDE MacTahoe: sebagian tampilan masih mengikuti theme upstream (wallpaper sekarang sudah Kanebo).
+- MangoWM: keybinds tambahan ada di `cfg/keybinds.conf`; paket `mangowm-git` adalah snapshot, update manual dengan `yay -S mangowm-git`.

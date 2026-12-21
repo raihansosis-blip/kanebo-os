@@ -6,7 +6,7 @@ var panelScreen = panel.screen
 // For an Icons-Only Task Manager on the bottom, *3 is too much, *2 is too little
 // Round down to next highest even number since the Panel size widget only displays
 // even numbers
-panel.height = 2 * Math.floor(gridUnit * 2.5 / 2)
+panel.height = Math.max(2 * Math.floor(gridUnit * 2.5 / 2), 40)
 panel.location = "top"
 
 // Restrict horizontal panel to a maximum size of a 21:9 monitor
@@ -45,6 +45,17 @@ panel.addWidget("org.kde.plasma.panelspacer")
 panel.addWidget("org.kde.plasma.marginsseparator")
 panel.addWidget("org.kde.plasma.systemtray")
 panel.addWidget("org.kde.plasma.marginsseparator")
-panel.addWidget("org.kde.plasma.digitalclock")
+var clock = panel.addWidget("org.kde.plasma.digitalclock")
+clock.currentConfigGroup = ["Appearance"]
+clock.writeConfig("fontFamily", "Noto Sans")
+clock.writeConfig("fontSize", 10)
 panel.addWidget("org.kde.plasma.showdesktop")
+
+// Kanebo OS: use the MacTahoe wallpaper so the glass panel has a proper backdrop
+var desktopsArray = desktopsForActivity(currentActivity());
+for (var j = 0; j < desktopsArray.length; j++) {
+    desktopsArray[j].wallpaperPlugin = "org.kde.image";
+    desktopsArray[j].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    desktopsArray[j].writeConfig("Image", "file://" + userDataPath("data") + "/wallpapers/MacTahoe-Light/contents/images/3840x2160.jpeg");
+}
 

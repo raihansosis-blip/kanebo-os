@@ -1,4 +1,3 @@
-
    /-----------------------------------\
    |   ~  K A N E B O   L i n u x  ~  |
    \-----------------------------------/
@@ -6,8 +5,13 @@
      Welcome to Kanebo Linux Live
 
        > Install  :  kanebo-install
-       > Wi-Fi    :  iwctl / nmtui
+       > Wi-Fi    :  nmtui
        > Shell    :  root (auto-login)
 
-     Simple, lightweight, yours.
+     Connect to Wi-Fi with nmtui:
+       1. Run: nmtui
+       2. Choose "Activate a connection"
+       3. Pick your network and enter the password
+       4. Check it works: ping archlinux.org
 
+     Simple, lightweight, yours.

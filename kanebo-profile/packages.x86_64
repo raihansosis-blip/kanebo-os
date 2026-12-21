@@ -14,7 +14,6 @@ git
 grub
 htop
 hyperv
-iwd
 linux
 linux-firmware-amdgpu
 linux-firmware-atheros
@@ -42,6 +41,7 @@ polkit
 pv
 python
 qemu-guest-agent
+reflector
 squashfs-tools
 sudo
 syslinux
@@ -50,3 +50,4 @@ vim
 virtualbox-guest-utils-nox
 wget
 wireplumber
+wpa_supplicant
