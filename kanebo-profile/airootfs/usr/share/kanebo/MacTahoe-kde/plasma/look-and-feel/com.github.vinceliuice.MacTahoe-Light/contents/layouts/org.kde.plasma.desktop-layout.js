@@ -8,6 +8,10 @@ var panelScreen = panel.screen
 // even numbers
 panel.height = Math.max(2 * Math.floor(gridUnit * 2.5 / 2), 40)
 panel.location = "top"
+panel.currentConfigGroup = ["General"]
+panel.writeConfig("thickness", 44)
+panel.currentConfigGroup = []
+panel.writeConfig("opacity", "opaque")
 
 // Restrict horizontal panel to a maximum size of a 21:9 monitor
 const maximumAspectRatio = 21/9;
@@ -31,6 +35,8 @@ bpanel.location = "bottom"
 bpanel.lengthMode = "fit"
 bpanel.hiding = "dodgewindows"
 bpanel.height = 64
+bpanel.currentConfigGroup = ["General"]
+bpanel.writeConfig("thickness", 64)
 
 let taskBar = bpanel.addWidget("org.kde.plasma.icontasks")
 taskBar.currentConfigGroup = ["General"]

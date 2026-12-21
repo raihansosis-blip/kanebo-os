@@ -978,7 +978,10 @@ widgetStyle=kvantum-dark
 EOF
   cat > "$KAN_CONF/plasmarc" <<EOF
 [Theme]
-name=MacTahoe-Dark
+# The MacTahoe Plasma style's panel background does not render on Plasma 6.8
+# (qt.svg: link #path2410 is undefined) - keep the Breeze panel instead.
+# Window decorations, colors and Kvantum still come from MacTahoe.
+name=default
 EOF
   printf '[General]\ntheme=MacTahoe\n' > "$KAN_CONF/Kvantum/kvantum.kvconfig"
   printf 'QT_STYLE_OVERRIDE=kvantum\n' > "$KAN_CONF/environment.d/90-kvantum.conf"
