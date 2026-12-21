@@ -530,14 +530,23 @@ printf '%%wheel ALL=(ALL:ALL) ALL\n' > /etc/sudoers.d/10-wheel
 chmod 440 /etc/sudoers.d/10-wheel
 
 # AUR helper (yay-bin) from the ISO: the AUR works without building anything
+KDE_MY_PKGS=()
 for pkg in /usr/share/kanebo/packages/*.pkg.tar.zst; do
   [[ -e "$pkg" ]] || continue
   case "$(basename "$pkg")" in
     mangowm*) [[ "$DESKTOP_CHOICE" == "5" ]] || continue ;;
-    kde-material-you-colors*|python-materialyoucolor*|python-pywal16*) [[ "$DESKTOP_CHOICE" == "4" ]] || continue ;;
+    kde-material-you-colors*|python-materialyoucolor*|python-pywal16*)
+      [[ "$DESKTOP_CHOICE" == "4" ]] || continue
+      # Install together: kde-material-you-colors depends on the other two
+      KDE_MY_PKGS+=("$pkg")
+      continue
+      ;;
   esac
   pacman -U --noconfirm "$pkg"
 done
+if (( ${#KDE_MY_PKGS[@]} > 0 )); then
+  pacman -U --noconfirm "${KDE_MY_PKGS[@]}"
+fi
 
 systemctl enable NetworkManager
 systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
