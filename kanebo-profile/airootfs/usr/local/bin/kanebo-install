@@ -109,8 +109,9 @@ echo "=========================================="
 echo "1) LXQt (Openbox + SDDM) + Firefox + utilities"
 echo "2) TTY Only (no desktop, GPU drivers are still installed)"
 echo "3) Hyprland + MacShell (macOS Tahoe style, Quickshell) + SDDM"
+echo "4) KDE Plasma (MacTahoe style) + SDDM"
 echo
-read -r -p "Enter your choice [1-3]: " DESKTOP_CHOICE
+read -r -p "Enter your choice [1-4]: " DESKTOP_CHOICE
 
 DESKTOP_PKGS=""
 DESKTOP_NAME=""
@@ -135,6 +136,10 @@ case "$DESKTOP_CHOICE" in
       rsync jq python python-numpy playerctl kitty zenity wtype ffmpeg imagemagick fastfetch curl \
       power-profiles-daemon firefox sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
+    ;;
+  4)
+    DESKTOP_PKGS="plasma-meta konsole dolphin firefox kvantum sddm"
+    DESKTOP_NAME="KDE Plasma (MacTahoe)"
     ;;
   *)
     echo "ERROR: Invalid choice."
@@ -424,6 +429,12 @@ if [[ -d /usr/share/kanebo/wallpapers ]]; then
   cp -a /usr/share/kanebo/wallpapers /mnt/usr/share/kanebo/wallpapers
 fi
 
+# MacTahoe KDE theme (for the KDE Plasma desktop option)
+if [[ -d /usr/share/kanebo/MacTahoe-kde ]]; then
+  install -d -m 755 /mnt/usr/share/kanebo
+  cp -a /usr/share/kanebo/MacTahoe-kde /mnt/usr/share/kanebo/MacTahoe-kde
+fi
+
 arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
 set -euo pipefail
 source /root/kanebo-install.env
@@ -471,7 +482,7 @@ zram-size = min(ram / 2, 4096)
 compression-algorithm = zstd
 ZRAM_EOF
 
-if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" ]]; then
+if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" || "$DESKTOP_CHOICE" == "4" ]]; then
   systemctl enable sddm
 fi
 
@@ -743,6 +754,47 @@ end)
 WALL_EOF
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/hypr/hyprland.lua"
   fi
+fi
+
+if [[ "$DESKTOP_CHOICE" == "4" ]]; then
+  # Theme polish must never abort the install (the bootloader comes later)
+  set +e
+  echo ">>> Applying the MacTahoe theme to KDE Plasma..."
+  THEME_DIR=/usr/share/kanebo/MacTahoe-kde
+  KAN_HOME="/home/$KAN_USER"
+  KAN_CONF="$KAN_HOME/.config"
+  install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
+      "$KAN_CONF" "$KAN_CONF/Kvantum" "$KAN_CONF/environment.d" \
+      "$KAN_HOME/.local/share" "$KAN_HOME/.cache"
+  if [[ -d "$THEME_DIR" ]]; then
+    runuser -u "$KAN_USER" -- env HOME="$KAN_HOME" \
+        XDG_CONFIG_HOME="$KAN_CONF" \
+        XDG_DATA_HOME="$KAN_HOME/.local/share" \
+        XDG_CACHE_HOME="$KAN_HOME/.cache" \
+        bash -c "cd $THEME_DIR && bash install.sh -c dark" || true
+  fi
+  # Point Plasma at the MacTahoe look-and-feel, colors and widget style
+  cat > "$KAN_CONF/kdeglobals" <<EOF
+[General]
+ColorScheme=MacTahoeDark
+
+[KDE]
+LookAndFeelPackage=com.github.vinceliuice.MacTahoe-Dark
+widgetStyle=kvantum-dark
+EOF
+  cat > "$KAN_CONF/plasmarc" <<EOF
+[Theme]
+name=MacTahoe-Dark
+EOF
+  printf '[General]\ntheme=MacTahoe\n' > "$KAN_CONF/Kvantum/kvantum.kvconfig"
+  printf 'QT_STYLE_OVERRIDE=kvantum\n' > "$KAN_CONF/environment.d/90-kvantum.conf"
+  # Wallpaper via the look-and-feel defaults (applied on first login)
+  LNF="$KAN_HOME/.local/share/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-Dark/contents/defaults"
+  if [[ -f "$LNF" ]] && ! grep -q '^\[Wallpaper\]' "$LNF"; then
+    printf '\n[Wallpaper]\nImage=%s/.local/share/wallpapers/MacTahoe-Dark/contents/images/3840x2160.jpeg\n' "$KAN_HOME" >> "$LNF"
+  fi
+  chown -R "$KAN_USER:$KAN_USER" "$KAN_CONF" "$KAN_HOME/.local" || true
+  set -e
 fi
 
 if [[ "$INSTALL_MODE" == "2" ]]; then
