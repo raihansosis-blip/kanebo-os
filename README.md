@@ -6,7 +6,7 @@ This repository is the official home of Kanebo OS: the source, the documentation
 
 ## About
 
-Kanebo OS sits on top of Arch Linux and follows the same rolling release model: packages come straight from the official Arch repositories, so there is no long AUR compilation to wait for. The live ISO boots on both **BIOS Legacy (Syslinux)** and **UEFI (GRUB)** machines, and the interactive `kanebo-install` CLI installer takes care of the rest.
+Kanebo OS sits on top of Arch Linux and follows the same rolling release model: packages come straight from the official Arch repositories, and the AUR is ready to use out of the box (`[multilib]` is enabled and `base-devel` + `git` are installed). The live ISO boots on both **BIOS Legacy (Syslinux)** and **UEFI (GRUB)** machines, and the interactive `kanebo-install` CLI installer takes care of the rest.
 
 ## Desktop options
 
@@ -26,6 +26,7 @@ Whichever option you choose, the installer detects your GPU and installs the rig
 - **Hyprland + MacShell** ready to use: the `hyprland.lua` config is prepared, MacShell is installed from the copy bundled in the ISO (no internet needed) and starts automatically at login.
 - **Styled terminal**: kitty comes with a transparent, blurred macOS-style look.
 - **SDDM** defaults to the plain Hyprland session (`uwsm` is installed as well), and the Kanebo wallpaper is applied at login.
+- **AUR-ready**: `[multilib]` is enabled and `base-devel` + `git` are installed, so you can build AUR packages right after install.
 - **NetworkManager** (`nmcli` / `nmtui`) for network connections.
 - **PipeWire** + WirePlumber for audio.
 - **`kanebo-fetch`** - Kanebo's signature system info display (also available as `fastfetch`).

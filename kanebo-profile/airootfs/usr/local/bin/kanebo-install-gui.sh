@@ -1,5 +1,5 @@
 #!/bin/bash
 /usr/local/bin/kanebo-install
 echo
-echo "=== Tekan Enter untuk menutup terminal ==="
+echo "=== Press Enter to close the terminal ==="
 read -r _

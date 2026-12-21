@@ -7,7 +7,7 @@ echo "=========================================="
 echo
 
 if [[ $EUID -ne 0 ]]; then
-  echo "ERROR: Jalankan installer ini sebagai root."
+  echo "ERROR: Run this installer as root."
   exit 1
 fi
 
@@ -16,58 +16,58 @@ if [[ -d /sys/firmware/efi ]]; then
 else
   BOOT_MODE="BIOS Legacy"
 fi
-echo ">>> Boot mode terdeteksi: $BOOT_MODE"
+echo ">>> Detected boot mode: $BOOT_MODE"
 echo
 
 sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf || true
 
-echo ">>> Memeriksa jaringan & repositori pacman..."
+echo ">>> Checking the network and the pacman repositories..."
 if ! pacman -Sy --noconfirm >/dev/null 2>&1; then
-  echo "ERROR: Gagal sinkronisasi repositori. Periksa koneksi (nmcli / nmtui / iwctl)."
+  echo "ERROR: Failed to sync the repositories. Check your connection (nmcli / nmtui / iwctl)."
   exit 1
 fi
 
 echo
-echo ">>> Daftar disk tersedia:"
+echo ">>> Available disks:"
 lsblk -dpno NAME,SIZE,TYPE,MODEL | grep ' disk' || lsblk -d
 echo
 
-printf "Disk tujuan instalasi (contoh /dev/sda): "
+printf "Installation disk (e.g. /dev/sda): "
 read -r DISK
-[[ -b "$DISK" ]] || { echo "ERROR: Block device tidak valid: $DISK"; exit 1; }
+[[ -b "$DISK" ]] || { echo "ERROR: Invalid block device: $DISK"; exit 1; }
 
 echo
 echo "=========================================="
-echo "        MODE INSTALASI"
+echo "        INSTALLATION MODE"
 echo "=========================================="
 echo "1) Wipe Disk (Single Boot)"
 if [[ "$BOOT_MODE" == "UEFI" ]]; then
-  echo "2) Dualboot (Separate ESP) - buat EFI & Root baru di free space"
+  echo "2) Dualboot (Separate ESP) - create a new EFI & Root in the free space"
 else
-  echo "2) Dualboot (Separate Partition) - buat Root baru di free space (MBR)"
+  echo "2) Dualboot (Separate Partition) - create a new Root in the free space (MBR)"
 fi
 echo
-read -r -p "Pilih mode [1-2]: " INSTALL_MODE
+read -r -p "Choose mode [1-2]: " INSTALL_MODE
 
 if [[ "$INSTALL_MODE" == "1" ]]; then
   INSTALL_MODE_NAME="Single Boot (Wipe Disk)"
   echo
-  echo "WARNING: Semua data di $DISK akan DIHAPUS!"
-  printf "Ketik yes/YES untuk lanjut: "
+  echo "WARNING: All data on $DISK will be ERASED!"
+  printf "Type yes/YES to continue: "
   read -r CONFIRM
-  [[ "${CONFIRM,,}" == "yes" ]] || { echo "Dibatalkan."; exit 1; }
+  [[ "${CONFIRM,,}" == "yes" ]] || { echo "Cancelled."; exit 1; }
 elif [[ "$INSTALL_MODE" == "2" ]]; then
   INSTALL_MODE_NAME="Dualboot (Separate Boot)"
   echo
-  echo ">>> Layout partisi saat ini (butuh unallocated space >= 20 GiB):"
+  echo ">>> Current partition layout (needs unallocated space >= 20 GiB):"
   parted -s "$DISK" unit GiB print free || true
-  echo "CATATAN: matikan Windows Fast Startup/hibernate dulu, dan sediakan free space (unallocated) >= 20 GiB."
+  echo "NOTE: turn off Windows Fast Startup/hibernate first, and leave free (unallocated) space >= 20 GiB."
   echo
-  printf "Lanjutkan Dualboot tanpa menyentuh partisi OS lain? (yes/YES): "
+  printf "Continue Dualboot without touching other OS partitions? (yes/YES): "
   read -r CONFIRM
-  [[ "${CONFIRM,,}" == "yes" ]] || { echo "Dibatalkan."; exit 1; }
+  [[ "${CONFIRM,,}" == "yes" ]] || { echo "Cancelled."; exit 1; }
 else
-  echo "ERROR: Pilihan mode tidak valid."
+  echo "ERROR: Invalid mode choice."
   exit 1
 fi
 
@@ -77,17 +77,17 @@ KAN_HOSTNAME="${KAN_HOSTNAME:-kanebo}"
 
 printf "Username: "
 read -r KAN_USER
-[[ -n "$KAN_USER" ]] || { echo "ERROR: Username wajib diisi."; exit 1; }
+[[ -n "$KAN_USER" ]] || { echo "ERROR: Username is required."; exit 1; }
 
 while true; do
-  printf "Password untuk %s: " "$KAN_USER"
+  printf "Password for %s: " "$KAN_USER"
   read -r -s KAN_USER_PASS
   echo
-  printf "Konfirmasi password: "
+  printf "Confirm password: "
   read -r -s KAN_USER_PASS2
   echo
   [[ "$KAN_USER_PASS" == "$KAN_USER_PASS2" ]] && break
-  echo "Password tidak cocok. Coba lagi."
+  echo "Passwords do not match. Try again."
 done
 
 printf "Root password: "
@@ -104,13 +104,13 @@ KAN_LOCALE="${KAN_LOCALE:-en_US.UTF-8}"
 
 echo
 echo "=========================================="
-echo "   PILIH DESKTOP ENVIRONMENT"
+echo "   CHOOSE A DESKTOP ENVIRONMENT"
 echo "=========================================="
-echo "1) LXQt (Openbox + SDDM) + Firefox + utilitas"
-echo "2) TTY Only (tanpa desktop, tetap install driver GPU)"
+echo "1) LXQt (Openbox + SDDM) + Firefox + utilities"
+echo "2) TTY Only (no desktop, GPU drivers are still installed)"
 echo "3) Hyprland + MacShell (macOS Tahoe style, Quickshell) + SDDM"
 echo
-read -r -p "Masukkan pilihan [1-3]: " DESKTOP_CHOICE
+read -r -p "Enter your choice [1-3]: " DESKTOP_CHOICE
 
 DESKTOP_PKGS=""
 DESKTOP_NAME=""
@@ -137,15 +137,15 @@ case "$DESKTOP_CHOICE" in
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   *)
-    echo "ERROR: Pilihan tidak valid."
+    echo "ERROR: Invalid choice."
     exit 1
     ;;
 esac
 
-# Opsi tambahan khusus desktop Hyprland + MacShell
+# Extra options for the Hyprland + MacShell desktop only
 ENABLE_BT="n"
 if [[ "$DESKTOP_CHOICE" == "3" ]]; then
-  printf "Aktifkan Bluetooth? [Y/n]: "
+  printf "Enable Bluetooth? [Y/n]: "
   read -r KAN_BT
   KAN_BT="${KAN_BT:-y}"
   [[ "${KAN_BT,,}" == "y" ]] && ENABLE_BT="y"
@@ -156,19 +156,19 @@ echo ">>> Boot mode: $BOOT_MODE"
 echo ">>> Mode: $INSTALL_MODE_NAME"
 echo ">>> Desktop: $DESKTOP_NAME"
 
-echo ">>> Mendeteksi GPU..."
+echo ">>> Detecting GPU..."
 GPU_PKGS="mesa"
 GPU_LINE=$(lspci | grep -iE 'vga|3d|display' || true)
 if echo "$GPU_LINE" | grep -qi 'nvidia'; then
   if echo "$GPU_LINE" | grep -qE '(TU|GA|AD|GB)[0-9]{3}'; then
-    # Turing ke atas (GTX 16xx/RTX 20xx+): kernel module open
+    # Turing and newer (GTX 16xx/RTX 20xx+): open kernel module
     GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-open-dkms dkms linux-headers"
-    GPU_VENDOR="NVIDIA (Turing atau lebih baru, nvidia-open)"
+    GPU_VENDOR="NVIDIA (Turing or newer, nvidia-open)"
   else
-    # Maxwell/Pascal/Volta ke bawah: kernel module proprietary
+    # Maxwell/Pascal/Volta and older: proprietary kernel module
     GPU_PKGS="mesa nvidia-utils lib32-nvidia-utils nvidia-dkms dkms linux-headers"
-    GPU_VENDOR="NVIDIA (lama, nvidia-dkms)"
-    echo "    Catatan: kartu NVIDIA sangat lama (Kepler ke bawah) mungkin butuh driver legacy 470xx."
+    GPU_VENDOR="NVIDIA (older, nvidia-dkms)"
+    echo "    Note: very old NVIDIA cards (Kepler and older) may need the legacy 470xx driver."
   fi
 elif echo "$GPU_LINE" | grep -qi 'amd\|ati\|radeon'; then
   GPU_PKGS="mesa vulkan-radeon lib32-vulkan-radeon"
@@ -177,12 +177,12 @@ elif echo "$GPU_LINE" | grep -qi 'intel'; then
   GPU_PKGS="mesa vulkan-intel lib32-vulkan-intel"
   GPU_VENDOR="Intel"
 else
-  GPU_VENDOR="Virtual/Umum (mesa)"
+  GPU_VENDOR="Virtual/Generic (mesa)"
 fi
-echo ">>> GPU terdeteksi: $GPU_VENDOR"
+echo ">>> Detected GPU: $GPU_VENDOR"
 echo
 
-echo ">>> Membersihkan mount & swap lama..."
+echo ">>> Cleaning up old mounts and swap..."
 umount -R /mnt 2>/dev/null || true
 swapoff -a 2>/dev/null || true
 
@@ -196,28 +196,28 @@ if [[ "$INSTALL_MODE" == "1" ]]; then
     PART_PREFIX="${DISK}"
   fi
 
-  echo ">>> Membersihkan signature filesystem di $DISK..."
+  echo ">>> Wiping filesystem signatures on $DISK..."
   lsblk -lnpo NAME "$DISK" | tail -n +2 | while read -r p; do
     wipefs -a "$p" 2>/dev/null || true
   done
   wipefs -a "$DISK" 2>/dev/null || true
   udevadm settle 2>/dev/null || true
 
-  echo ">>> Disk layout sebelum partisi:"
+  echo ">>> Disk layout before partitioning:"
   lsblk "$DISK" || true
 
   if [[ "$BOOT_MODE" == "UEFI" ]]; then
     EFI_PART="${PART_PREFIX}1"
     ROOT_PART="${PART_PREFIX}2"
     NEW_ESP=1
-    echo ">>> Mempartisi $DISK (GPT: 512MiB ESP + Root)..."
+    echo ">>> Partitioning $DISK (GPT: 512MiB ESP + Root)..."
     parted -s "$DISK" mklabel gpt
     parted -s "$DISK" mkpart primary fat32 1MiB 512MiB
     parted -s "$DISK" set 1 esp on
     parted -s "$DISK" mkpart primary ext4 512MiB 100%
   else
     ROOT_PART="${PART_PREFIX}1"
-    echo ">>> Mempartisi $DISK (MBR/msdos: Root ext4)..."
+    echo ">>> Partitioning $DISK (MBR/msdos: Root ext4)..."
     parted -s "$DISK" mklabel msdos
     parted -s "$DISK" mkpart primary ext4 1MiB 100%
     parted -s "$DISK" set 1 boot on || true
@@ -227,11 +227,11 @@ if [[ "$INSTALL_MODE" == "1" ]]; then
   udevadm settle 2>/dev/null || sleep 2
 
   if [[ ! -b "$ROOT_PART" ]] || { [[ "$BOOT_MODE" == "UEFI" ]] && [[ ! -b "$EFI_PART" ]]; }; then
-    echo "ERROR: Pembuatan partisi gagal."
+    echo "ERROR: Partition creation failed."
     exit 1
   fi
 else
-  echo ">>> Mencari unallocated space (>= 20 GiB) di $DISK..."
+  echo ">>> Looking for unallocated space (>= 20 GiB) on $DISK..."
   FREE_INFO=$(parted -s "$DISK" unit MiB print free | awk '
     /Free Space/ {
       start=$1; end=$2; size=$3;
@@ -244,18 +244,18 @@ else
   ')
 
   if [[ -z "$FREE_INFO" ]]; then
-    echo "ERROR: Tidak ada free space (unallocated) >= 20 GiB di $DISK."
+    echo "ERROR: No free (unallocated) space >= 20 GiB on $DISK."
     exit 1
   fi
 
   read -r FREE_START FREE_END FREE_SIZE <<< "$FREE_INFO"
-  # parted menolak partisi yang berakhir tepat di ujung disk; sisakan 1 MiB dan mulai minimal 1 MiB
+  # parted rejects a partition ending exactly at the last sector; leave 1 MiB and start at >= 1 MiB
   FREE_END=$(awk "BEGIN{printf \"%.2f\", $FREE_END - 1}")
   FREE_START=$(awk "BEGIN{printf \"%.2f\", ($FREE_START < 1 ? 1 : $FREE_START)}")
   BEFORE_PARTS=$(lsblk -lnpo NAME "$DISK" | tail -n +2 | sort)
 
   if [[ "$BOOT_MODE" == "UEFI" ]]; then
-    # ESP terpisah di free space: Windows update tidak menyentuh ESP/GRUB Kanebo (dan sebaliknya)
+    # Separate ESP in the free space: Windows updates cannot touch Kanebo's ESP/GRUB (or the other way around)
     NEW_ESP=1
     EFI_START=$(awk "BEGIN{printf \"%.2f\", $FREE_START}")
     EFI_END=$(awk "BEGIN{printf \"%.2f\", $FREE_START + 512}")
@@ -265,7 +265,7 @@ else
 
     parted -s "$DISK" mkpart "KANEBO_ROOT" ext4 "${EFI_END}MiB" "${FREE_END}MiB"
     ROOT_NUM=$(parted -ms "$DISK" unit MiB print | awk -F: '$6=="KANEBO_ROOT" {print $1; exit}')
-    [[ -z "$EFI_NUM" || -z "$ROOT_NUM" ]] && { echo "ERROR: Gagal membuat partisi dualboot UEFI."; exit 1; }
+    [[ -z "$EFI_NUM" || -z "$ROOT_NUM" ]] && { echo "ERROR: Failed to create the UEFI dualboot partitions."; exit 1; }
 
     if [[ "$DISK" == *"nvme"* ]] || [[ "$DISK" == *"mmcblk"* ]]; then
       EFI_PART="${DISK}p${EFI_NUM}"
@@ -277,7 +277,7 @@ else
   else
     PRIMARY_COUNT=$(parted -ms "$DISK" print | awk -F: '$1 ~ /^[1-4]$/ && $6 != "" {c++} END{print c+0}')
     if (( PRIMARY_COUNT >= 4 )); then
-      echo "ERROR: Tabel MBR sudah memiliki 4 partisi primary."
+      echo "ERROR: The MBR table already has 4 primary partitions."
       exit 1
     fi
     parted -s "$DISK" mkpart primary ext4 "${FREE_START}MiB" "${FREE_END}MiB"
@@ -289,10 +289,10 @@ else
 
   if [[ "$BOOT_MODE" != "UEFI" ]]; then
     ROOT_PART=$(comm -13 <(echo "$BEFORE_PARTS") <(echo "$AFTER_PARTS") | head -n1)
-    [[ -z "$ROOT_PART" || ! -b "$ROOT_PART" ]] && { echo "ERROR: Partisi Root baru tidak ditemukan."; exit 1; }
+    [[ -z "$ROOT_PART" || ! -b "$ROOT_PART" ]] && { echo "ERROR: New Root partition not found."; exit 1; }
   fi
 
-  [[ ! -b "$ROOT_PART" ]] && { echo "ERROR: Device partisi baru tidak ditemukan."; exit 1; }
+  [[ ! -b "$ROOT_PART" ]] && { echo "ERROR: New partition device not found."; exit 1; }
   wipefs -a "$ROOT_PART" 2>/dev/null || true
 fi
 
@@ -315,23 +315,23 @@ if [[ -n "$EFI_PART" ]]; then
   ESP_MOUNTED=0
   for _try in 1 2 3; do
     if mount "$EFI_PART" /mnt/boot/efi; then ESP_MOUNTED=1; break; fi
-    echo ">>> Mount ESP gagal, refresh partition table dan coba lagi ($_try/3)..."
+    echo ">>> ESP mount failed, refreshing the partition table and retrying ($_try/3)..."
     partx -u "$DISK" 2>/dev/null || true
     udevadm settle 2>/dev/null || sleep 1
   done
   if [[ "$ESP_MOUNTED" != "1" ]]; then
-    echo "ERROR: Gagal mount ESP $EFI_PART."
+    echo "ERROR: Failed to mount ESP $EFI_PART."
     exit 1
   fi
 fi
 
-echo ">>> Menginstal sistem dasar + $DESKTOP_NAME ..."
+echo ">>> Installing the base system + $DESKTOP_NAME ..."
 BASE_PKGS="base linux linux-firmware sudo networkmanager wpa_supplicant ca-certificates grub \
   vim nano less man-db bash-completion base-devel git os-prober pciutils fuse3 \
   pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils \
   zram-generator"
 
-# Microcode CPU (memperbaiki bug keamanan/stabilitas CPU)
+# CPU microcode (fixes CPU security/stability bugs)
 if grep -q GenuineIntel /proc/cpuinfo; then
   UCODE_PKGS="intel-ucode"
 elif grep -q AuthenticAMD /proc/cpuinfo; then
@@ -346,7 +346,7 @@ fi
 
 pacstrap -K /mnt $BASE_PKGS $DESKTOP_PKGS $GPU_PKGS $UCODE_PKGS
 
-echo ">>> Menginstal kanebo-fetch..."
+echo ">>> Installing kanebo-fetch..."
 mkdir -p /mnt/usr/local/bin /mnt/etc/profile.d
 if [ -f /usr/local/bin/kanebo-fetch ]; then
   cp /usr/local/bin/kanebo-fetch /mnt/usr/local/bin/kanebo-fetch
@@ -389,14 +389,14 @@ genfstab -U /mnt > /mnt/etc/fstab
 } > /mnt/root/kanebo-install.env
 chmod 600 /mnt/root/kanebo-install.env
 
-# Network untuk chroot: pakai DNS dari live environment (bisa jadi router lokal, bukan 1.1.1.1)
+# Network for the chroot: use the live environment DNS (it may be the local router, not 1.1.1.1)
 if [[ -s /etc/resolv.conf ]]; then
   cp -L /etc/resolv.conf /mnt/etc/resolv.conf
 else
   printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\n" > /mnt/etc/resolv.conf
 fi
 
-# Wallpaper ikut ke sistem target (dipakai di dalam chroot)
+# Bring the wallpaper into the target system (used inside the chroot)
 if [[ -f /usr/share/backgrounds/kanebo.jpg ]]; then
   install -d -m 755 /mnt/usr/share/backgrounds
   cp -f /usr/share/backgrounds/kanebo.jpg /mnt/usr/share/backgrounds/kanebo.jpg
@@ -406,7 +406,7 @@ if [[ -f /usr/share/backgrounds/kanebo-dark.jpg ]]; then
   cp -f /usr/share/backgrounds/kanebo-dark.jpg /mnt/usr/share/backgrounds/kanebo-dark.jpg
 fi
 
-# Sumber MacShell ikut ke sistem target supaya bisa dipasang dari dalam chroot (tanpa internet)
+# Bring the MacShell source into the target so it can be installed from inside the chroot (offline)
 if [[ -d /usr/share/kanebo/MacShell ]]; then
   install -d -m 755 /mnt/usr/share/kanebo
   cp -a /usr/share/kanebo/MacShell /mnt/usr/share/kanebo/MacShell
@@ -447,7 +447,7 @@ systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.se
 systemctl enable systemd-timesyncd
 systemctl enable fstrim.timer
 
-# zram sebagai swap (berguna di mesin RAM kecil)
+# zram as swap (useful on machines with little RAM)
 cat > /etc/systemd/zram-generator.conf <<'ZRAM_EOF'
 [zram0]
 zram-size = min(ram / 2, 4096)
@@ -459,20 +459,20 @@ if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" ]]; then
 fi
 
 if [[ "$DESKTOP_CHOICE" == "3" ]]; then
-  # Bluetooth + power management (khusus Hyprland/MacShell)
+  # Bluetooth + power management (Hyprland/MacShell only)
   if [[ "$ENABLE_BT" == "y" ]]; then
     systemctl enable bluetooth
   fi
   systemctl enable power-profiles-daemon
 
-  # Default session SDDM = Hyprland biasa (bukan "Hyprland (uwsm-managed)").
+  # SDDM default session = plain Hyprland (not "Hyprland (uwsm-managed)").
   install -d -m 755 /var/lib/sddm
   printf '[Last]\nSession=hyprland.desktop\nUser=%s\n' "$KAN_USER" > /var/lib/sddm/state.conf
   chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
 fi
 
 if [[ "$DESKTOP_CHOICE" == "3" ]]; then
-  echo ">>> Menyiapkan konfigurasi Hyprland + MacShell untuk $KAN_USER..."
+  echo ">>> Setting up the Hyprland + MacShell configuration for $KAN_USER..."
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
     "/home/$KAN_USER/.config" \
     "/home/$KAN_USER/.config/hypr" \
@@ -489,7 +489,7 @@ hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
-    -- 1x: "auto" memilih 2x di VM (EDID melaporkan PPI besar) sehingga UI jadi raksasa
+    -- 1x: "auto" picks 2x in a VM (the EDID reports a very high PPI), which makes the UI huge
     scale    = 1,
 })
 
@@ -600,14 +600,14 @@ HYPRLUA_EOF
     cp -f /usr/share/backgrounds/kanebo-dark.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo-dark.jpg" 2>/dev/null || true
   fi
 
-  # Font Open Runde (font default MacShell)
+  # Open Runde font (MacShell default font)
   if [[ -d /usr/share/kanebo/fonts/open-runde ]]; then
     install -d -m 755 /usr/share/fonts/OTF/open-runde
     cp -f /usr/share/kanebo/fonts/open-runde/*.otf /usr/share/fonts/OTF/open-runde/
     fc-cache -f >/dev/null 2>&1 || true
   fi
 
-  # Widget desktop MacShell (jam, kalender, cuaca)
+  # MacShell desktop widgets (clock, calendar, weather)
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.config/macwidgets"
   cat > "/home/$KAN_USER/.config/macwidgets/settings.json" <<'WIDGETS_EOF'
 {
@@ -623,7 +623,7 @@ HYPRLUA_EOF
 }
 WIDGETS_EOF
 
-  # Terminal kitty bergaya macOS: transparan (di-blur Hyprland), tanpa dekorasi jendela
+  # macOS-style kitty terminal: transparent (blurred by Hyprland), no window decorations
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.config/kitty"
   cat > "/home/$KAN_USER/.config/kitty/kitty.conf" <<'KITTY_EOF'
 # Kanebo OS - kitty
@@ -640,7 +640,7 @@ KITTY_EOF
     "/home/$KAN_USER/.local" \
     "/home/$KAN_USER/Pictures"
 
-  echo ">>> Menginstal MacShell (Quickshell) untuk $KAN_USER..."
+  echo ">>> Installing MacShell (Quickshell) for $KAN_USER..."
   MAC_LOG="/home/$KAN_USER/.cache/kanebo-macshell-install.log"
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.cache"
   if runuser -u "$KAN_USER" -- env HOME="/home/$KAN_USER" \
@@ -652,7 +652,7 @@ KITTY_EOF
       set -e
       rm -rf /tmp/macshell-install
       if [ -d /usr/share/kanebo/MacShell ]; then
-        # Salinan MacShell yang ikut di ISO: tidak perlu internet
+        # MacShell copy bundled in the ISO: no internet needed
         cp -r /usr/share/kanebo/MacShell /tmp/macshell-install
       else
         n=0
@@ -668,27 +668,27 @@ KITTY_EOF
       rm -rf /tmp/macshell-install
     ' > "$MAC_LOG" 2>&1; then
     chown "$KAN_USER:$KAN_USER" "$MAC_LOG" 2>/dev/null || true
-    echo ">>> MacShell berhasil dipasang untuk $KAN_USER."
+    echo ">>> MacShell installed successfully for $KAN_USER."
   else
     chown "$KAN_USER:$KAN_USER" "$MAC_LOG" 2>/dev/null || true
-    echo "WARNING: Instalasi MacShell gagal. 20 baris terakhir log ($MAC_LOG):"
+    echo "WARNING: MacShell installation failed. Last 20 log lines ($MAC_LOG):"
     tail -n 20 "$MAC_LOG" 2>/dev/null | sed 's/^/    /' || true
-    echo "         Setelah login ke Hyprland, pasang manual dengan:"
+    echo "         After logging into Hyprland, install it manually with:"
     echo "         git clone https://github.com/0-ss/MacShell && cd MacShell && bash install.sh"
   fi
 
-  # About window MacShell: latar 97% opaque -> transparan (blur dari Hyprland)
+  # MacShell About window: 97% opaque background -> transparent (blurred by Hyprland)
   ABOUT_QML="/home/$KAN_USER/.config/quickshell/MacShell/AboutApp.qml"
   if [[ -f "$ABOUT_QML" ]]; then
     sed -i 's/0\.17, 0\.17, 0\.18, 0\.97/0.17, 0.17, 0.18, 0.35/; s/0\.88, 0\.87, 0\.86, 0\.97/0.88, 0.87, 0.86, 0.55/' "$ABOUT_QML"
   fi
 
-  # VirtualBox (VMSVGA) tidak bisa membuat EGL surface untuk Qt: paksa software renderer
+  # VirtualBox (VMSVGA) cannot create an EGL surface for Qt: force the software renderer
   if [[ "$(systemd-detect-virt 2>/dev/null)" == "oracle" && -f "/home/$KAN_USER/.config/macshell/env" ]]; then
-    printf '\n# VirtualBox: pakai llvmpipe (EGL VMSVGA tidak bisa membuat surface)\nexport LIBGL_ALWAYS_SOFTWARE=1\n' >> "/home/$KAN_USER/.config/macshell/env"
+    printf '\n# VirtualBox: use llvmpipe (the VMSVGA EGL cannot create a surface)\nexport LIBGL_ALWAYS_SOFTWARE=1\n' >> "/home/$KAN_USER/.config/macshell/env"
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macshell/env"
 
-    # VirtualBox merender di CPU: matikan fitur MacShell yang paling berat
+    # VirtualBox renders on the CPU: turn off the heaviest MacShell features
     install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
       "/home/$KAN_USER/.config/macdock" "/home/$KAN_USER/.config/macbar"
     HOME="/home/$KAN_USER" python3 - <<'PY'
@@ -715,7 +715,7 @@ PY
   if [[ -f "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" ]]; then
     cat >> "/home/$KAN_USER/.config/hypr/hyprland.lua" <<'WALL_EOF'
 
--- Kanebo OS: wallpaper default setelah MacShell/awww start
+-- Kanebo OS: default wallpaper once MacShell/awww has started
 hl.on("hyprland.start", function()
     hl.exec_cmd("sh -c 'sleep 3; w=$HOME/Pictures/Wallpapers/kanebo-dark.jpg; [ -f $w ] || w=$HOME/Pictures/Wallpapers/kanebo.jpg; awww img $w >/dev/null 2>&1 || true'")
 end)
@@ -762,8 +762,8 @@ if [[ "$BOOT_MODE" == "UEFI" ]]; then
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kanebo --recheck --force
 else
   if [[ "$INSTALL_MODE" == "2" ]]; then
-    echo ">>> Dualboot BIOS: GRUB dipasang ke MBR $DISK."
-    echo "    Bootloader lama di MBR digantikan; OS lain tetap muncul lewat os-prober di menu GRUB."
+    echo ">>> Dualboot BIOS: installing GRUB to the MBR of $DISK."
+    echo "    The old MBR bootloader is replaced; other systems still show up through os-prober in the GRUB menu."
   fi
   grub-install --target=i386-pc --recheck --force "$DISK"
 fi
@@ -777,7 +777,7 @@ umount -R /mnt 2>/dev/null || true
 
 echo
 echo "=========================================="
-echo "   Instalasi selesai! Silakan reboot."
+echo "   Installation complete! You can reboot now."
 echo "   Boot mode: $BOOT_MODE"
 echo "   Desktop: $DESKTOP_NAME"
 echo "=========================================="
