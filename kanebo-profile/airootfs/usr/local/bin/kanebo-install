@@ -110,8 +110,9 @@ echo "1) LXQt (Openbox + SDDM) + Firefox + utilities"
 echo "2) TTY Only (no desktop, GPU drivers are still installed)"
 echo "3) Hyprland + MacShell (macOS Tahoe style, Quickshell) + SDDM"
 echo "4) KDE Plasma (MacTahoe style) + SDDM"
+echo "5) MangoWM + Noctalia (Wayland) + SDDM"
 echo
-read -r -p "Enter your choice [1-4]: " DESKTOP_CHOICE
+read -r -p "Enter your choice [1-5]: " DESKTOP_CHOICE
 
 DESKTOP_PKGS=""
 DESKTOP_NAME=""
@@ -140,6 +141,14 @@ case "$DESKTOP_CHOICE" in
   4)
     DESKTOP_PKGS="plasma-meta konsole dolphin firefox kvantum sddm"
     DESKTOP_NAME="KDE Plasma (MacTahoe)"
+    ;;
+  5)
+    DESKTOP_PKGS="noctalia kitty rofi xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
+      polkit grim slurp wl-clipboard cliphist libnotify brightnessctl upower playerctl \
+      noto-fonts noto-fonts-emoji ttf-dejavu papirus-icon-theme \
+      htop fastfetch curl jq python \
+      sddm"
+    DESKTOP_NAME="MangoWM + Noctalia"
     ;;
   *)
     echo "ERROR: Invalid choice."
@@ -466,9 +475,13 @@ printf '%%wheel ALL=(ALL:ALL) ALL\n' > /etc/sudoers.d/10-wheel
 chmod 440 /etc/sudoers.d/10-wheel
 
 # AUR helper (yay-bin) from the ISO: the AUR works without building anything
-if compgen -G "/usr/share/kanebo/packages/*.pkg.tar.zst" > /dev/null; then
-  pacman -U --noconfirm /usr/share/kanebo/packages/*.pkg.tar.zst
-fi
+for pkg in /usr/share/kanebo/packages/*.pkg.tar.zst; do
+  [[ -e "$pkg" ]] || continue
+  case "$(basename "$pkg")" in
+    mangowm*) [[ "$DESKTOP_CHOICE" == "5" ]] || continue ;;
+  esac
+  pacman -U --noconfirm "$pkg"
+done
 
 systemctl enable NetworkManager
 systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
@@ -482,7 +495,7 @@ zram-size = min(ram / 2, 4096)
 compression-algorithm = zstd
 ZRAM_EOF
 
-if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" || "$DESKTOP_CHOICE" == "4" ]]; then
+if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" || "$DESKTOP_CHOICE" == "4" || "$DESKTOP_CHOICE" == "5" ]]; then
   systemctl enable sddm
 fi
 
@@ -496,6 +509,12 @@ if [[ "$DESKTOP_CHOICE" == "3" ]]; then
   # SDDM default session = plain Hyprland (not "Hyprland (uwsm-managed)").
   install -d -m 755 /var/lib/sddm
   printf '[Last]\nSession=hyprland.desktop\nUser=%s\n' "$KAN_USER" > /var/lib/sddm/state.conf
+  chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
+fi
+
+if [[ "$DESKTOP_CHOICE" == "5" ]]; then
+  install -d -m 755 /var/lib/sddm
+  printf '[Last]\nSession=mango.desktop\nUser=%s\n' "$KAN_USER" > /var/lib/sddm/state.conf
   chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
 fi
 
@@ -754,6 +773,24 @@ end)
 WALL_EOF
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/hypr/hyprland.lua"
   fi
+fi
+
+if [[ "$DESKTOP_CHOICE" == "5" ]]; then
+  echo ">>> Setting up the MangoWM + Noctalia configuration for $KAN_USER..."
+  install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
+    "/home/$KAN_USER/.config" \
+    "/home/$KAN_USER/.config/mango" \
+    "/home/$KAN_USER/Pictures" \
+    "/home/$KAN_USER/Pictures/Wallpapers"
+  cp -f /etc/mango/config.conf "/home/$KAN_USER/.config/mango/config.conf"
+  sed -i 's|spawn,foot|spawn,kitty|' "/home/$KAN_USER/.config/mango/config.conf"
+  {
+    echo
+    echo "# Kanebo OS"
+    echo "exec_once=noctalia"
+  } >> "/home/$KAN_USER/.config/mango/config.conf"
+  cp -f /usr/share/backgrounds/kanebo.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" 2>/dev/null || true
+  chown -R "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/mango" "/home/$KAN_USER/Pictures"
 fi
 
 if [[ "$DESKTOP_CHOICE" == "4" ]]; then

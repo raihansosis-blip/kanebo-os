@@ -22,6 +22,7 @@ Kanebo OS sits on top of Arch Linux and follows the same rolling release model: 
 | **2** | **TTY Only** | No desktop at all, just the terminal. Great for servers, or if you want to build your own desktop later. |
 | **3** | **Hyprland + MacShell** | The **Hyprland** Wayland compositor, dressed up like macOS Tahoe with **[MacShell](https://github.com/0-ss/MacShell)** (Quickshell): menu bar, a Dock with the *Liquid Glass* effect, Spotlight, Control Center, desktop widgets, and the MacLock lock screen. Installed and enabled for you. |
 | **4** | **KDE Plasma (MacTahoe)** | KDE Plasma with the **[MacTahoe](https://github.com/vinceliuice/MacTahoe-kde)** theme (macOS Tahoe-style window decorations, colors, Kvantum widget style, and wallpapers), plus SDDM. |
+| **5** | **MangoWM + Noctalia** | The **MangoWM** Wayland compositor (dwl-based, smooth animations) with the **Noctalia** desktop shell, plus SDDM. MangoWM is bundled in the ISO, so no AUR build is needed. |
 
 Whichever option you choose, the installer detects your GPU and installs the right drivers (Intel, AMD, NVIDIA, or virtual graphics).
 
