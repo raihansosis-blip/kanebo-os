@@ -38,6 +38,22 @@ fn has_cmd(name: &str) -> bool {
     false
 }
 
+fn process_names() -> Vec<String> {
+    let mut names = Vec::new();
+    if let Ok(entries) = fs::read_dir("/proc") {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(pid) = name.to_str().and_then(|name| name.parse::<u32>().ok()) else {
+                continue;
+            };
+            if let Ok(comm) = fs::read_to_string(format!("/proc/{pid}/comm")) {
+                names.push(comm.trim().to_string());
+            }
+        }
+    }
+    names
+}
+
 fn is_exec(path: &Path) -> bool {
     fs::metadata(path)
         .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
@@ -121,6 +137,13 @@ fn host_name() -> String {
 }
 
 fn packages() -> String {
+    // Reading the local database is much faster than running `pacman -Qq`.
+    if let Ok(entries) = fs::read_dir("/var/lib/pacman/local") {
+        let n = entries.flatten().filter(|entry| entry.path().is_dir()).count();
+        if n > 0 {
+            return format!("{} (pacman)", n);
+        }
+    }
     if has_cmd("pacman") {
         let out = cmd_out("pacman", &["-Qq"]).unwrap_or_default();
         let n = out.lines().count();
@@ -266,16 +289,9 @@ fn wm_de() -> String {
             "labwc",
             "wayfire",
         ];
+        let running = process_names();
         for p in procs {
-            let found = Command::new("pgrep")
-                .args(["-x", p])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .map(|s| s.success())
-                .unwrap_or(false);
-            if found {
+            if running.iter().any(|name| name == p) {
                 wm = p.to_string();
                 break;
             }
@@ -309,43 +325,14 @@ fn cpu() -> String {
             .map(|s| s.trim().to_string())
             .unwrap_or_default();
     }
-    let cores = cmd_out("nproc", &[])
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .or_else(|| {
-            fs::read_to_string("/proc/cpuinfo").ok().map(|t| {
-                let c = t.lines().filter(|l| l.starts_with("processor")).count();
-                if c > 0 {
-                    c.to_string()
-                } else {
-                    "1".to_string()
-                }
-            })
-        })
-        .unwrap_or_else(|| "1".to_string());
+    let cores = std::thread::available_parallelism()
+        .map(|n| n.get().to_string())
+        .unwrap_or_else(|_| "1".to_string());
     format!("{} ({})", model, cores)
 }
 
 fn gpu() -> String {
     let mut gpu = String::new();
-    if has_cmd("lspci") {
-        if let Some(out) = cmd_out("lspci", &[]) {
-            let mut parts = Vec::new();
-            for line in out.lines() {
-                let lower = line.to_lowercase();
-                if lower.contains("vga") || lower.contains("3d") || lower.contains("display") {
-                    let val = match line.find(':') {
-                        Some(i) if line[i + 1..].starts_with(' ') => &line[i + 2..],
-                        _ => line,
-                    };
-                    parts.push(val.to_string());
-                }
-            }
-            if !parts.is_empty() {
-                gpu = parts.join(", ");
-            }
-        }
-    }
     if gpu.is_empty() {
         if let Ok(rd) = fs::read_dir("/sys/class/drm") {
             let mut names: Vec<String> = rd
@@ -380,6 +367,24 @@ fn gpu() -> String {
     }
     if gpu.is_empty() {
         gpu = "Unknown / Virtual".to_string();
+    }
+    if gpu.is_empty() && has_cmd("lspci") {
+        if let Some(out) = cmd_out("lspci", &[]) {
+            let mut parts = Vec::new();
+            for line in out.lines() {
+                let lower = line.to_lowercase();
+                if lower.contains("vga") || lower.contains("3d") || lower.contains("display") {
+                    let val = match line.find(':') {
+                        Some(i) if line[i + 1..].starts_with(' ') => &line[i + 2..],
+                        _ => line,
+                    };
+                    parts.push(val.to_string());
+                }
+            }
+            if !parts.is_empty() {
+                gpu = parts.join(", ");
+            }
+        }
     }
     gpu
 }

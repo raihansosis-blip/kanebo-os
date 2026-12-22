@@ -182,7 +182,7 @@ case "$DESKTOP_CHOICE" in
       libnotify brightnessctl upower \
       bluez bluez-utils inotify-tools \
       inter-font noto-fonts noto-fonts-emoji papirus-icon-theme ttf-dejavu \
-      rsync jq python python-numpy playerctl kitty zenity wtype ffmpeg imagemagick fastfetch curl \
+      rsync jq python python-numpy playerctl kitty thunar zenity wtype ffmpeg imagemagick fastfetch curl \
       firefox sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
@@ -707,6 +707,8 @@ end)
 local mainMod = "SUPER"
 
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
+hl.bind(mainMod .. " + T",      hl.dsp.exec_cmd("kitty"))
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"))
 hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + F",      hl.dsp.window.float({ action = "toggle" }))
