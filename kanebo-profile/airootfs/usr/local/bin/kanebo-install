@@ -152,7 +152,7 @@ echo "=========================================="
 echo "1) LXQt (Openbox + SDDM) + utilities"
 echo "2) TTY Only (no desktop, GPU drivers are still installed)"
 echo "3) Hyprland + MacShell (macOS Tahoe style, Quickshell) + SDDM"
-echo "4) KDE Plasma (MacTahoe style) + SDDM"
+echo "4) KDE Plasma (Material You) + SDDM"
 echo "5) MangoWM + Noctalia (Wayland) + SDDM"
 echo
 read -r -p "Enter your choice [1-5]: " DESKTOP_CHOICE
