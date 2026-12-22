@@ -182,7 +182,7 @@ case "$DESKTOP_CHOICE" in
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   4)
-    DESKTOP_PKGS="plasma-meta konsole dolphin firefox sddm python-dbus python-numpy plasma5support python-pillow python-magic pybind11 imagemagick"
+    DESKTOP_PKGS="plasma-meta konsole dolphin firefox sddm papirus-icon-theme python-dbus python-numpy plasma5support python-pillow python-magic pybind11 imagemagick"
     DESKTOP_NAME="KDE Plasma (Material You)"
     ;;
   5)
@@ -975,6 +975,18 @@ Type=Application
 X-KDE-AutostartScript=true
 KMUC_EOF
   chown "$KAN_USER:$KAN_USER" "$KAN_CONF/autostart/kde-material-you-colors.desktop"
+
+  # Katerial Plasma style + window decorations (Material Design)
+  if [[ -d /usr/share/kanebo/Katerial ]]; then
+    install -d -m 755 "$KAN_HOME/.local/share/plasma/desktoptheme" "$KAN_HOME/.local/share/aurorae/themes"
+    cp -r /usr/share/kanebo/Katerial/plasma/Katerial "$KAN_HOME/.local/share/plasma/desktoptheme/" || true
+    cp -r /usr/share/kanebo/Katerial/aurorae/Katerial "$KAN_HOME/.local/share/aurorae/themes/" || true
+    kwriteconfig6 --file "$KAN_CONF/plasmarc" --group Theme --key name Katerial
+    kwriteconfig6 --file "$KAN_CONF/kwinrc" --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
+    kwriteconfig6 --file "$KAN_CONF/kwinrc" --group org.kde.kdecoration2 --key theme __aurorae__svg__Katerial
+  fi
+  # Colorful Papirus icons that fit the dark background
+  kwriteconfig6 --file "$KAN_CONF/kdeglobals" --group Icons --key Theme Papirus
 
   # Solid (non-transparent) popup menus: use the opaque dialog background variant
   if [[ -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz ]]; then
