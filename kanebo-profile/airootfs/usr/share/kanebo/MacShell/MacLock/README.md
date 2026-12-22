@@ -9,7 +9,7 @@ Copy this `MacLock` directory to `~/.config/quickshell/MacLock/` so `shell.qml` 
 To lock before suspend (including the usual laptop lid-close action), run:
 
 ```sh
-sh ~/.config/quickshell/MacLock/enable-sleep-lock.sh
+sh ~/.config/quickshell/MacLock/enable-sleep-lock
 ```
 
 The MacShell Hyprland module runs this setup automatically at compositor startup. It adds MacLock to Hypridle's

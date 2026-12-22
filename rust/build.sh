@@ -18,6 +18,7 @@ install -Dm755 "$BIN/genius-lyrics" "$MAC/MacLock/genius-lyrics"
 install -Dm755 "$BIN/spotify-canvas" "$MAC/MacLock/spotify-canvas"
 install -Dm755 "$BIN/fixfont" "$MAC/MacShell/fixfont"
 install -Dm755 "$BIN/macshell-make-sounds" "$MAC/hypr-macshell/scripts/macshell-make-sounds"
+install -Dm755 "$BIN/enable-sleep-lock" "$MAC/MacLock/enable-sleep-lock"
 
 # Keep the distributable scripts archive in sync with hypr-macshell/scripts.
 python3 - "$MAC/hypr-macshell/scripts" "$MAC/hypr-macshell/scripts.zip" <<'PY'

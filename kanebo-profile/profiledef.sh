@@ -20,6 +20,7 @@ file_permissions=(
   ["/usr/share/kanebo/MacShell/MacShell/fixfont"]="0:0:755"
   ["/usr/share/kanebo/MacShell/MacLock/genius-lyrics"]="0:0:755"
   ["/usr/share/kanebo/MacShell/MacLock/spotify-canvas"]="0:0:755"
+  ["/usr/share/kanebo/MacShell/MacLock/enable-sleep-lock"]="0:0:755"
   ["/usr/share/kanebo/MacShell/hypr-macshell/scripts/macshell-make-sounds"]="0:0:755"
   ["/etc/sudoers.d/10-wheel"]="0:0:440"
   ["/etc/shadow"]="0:0:400"

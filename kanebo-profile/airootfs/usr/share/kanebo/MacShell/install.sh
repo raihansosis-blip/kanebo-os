@@ -1593,7 +1593,7 @@ install_hypr_tree() { # install_hypr_tree <hypr-macshell source folder>
         [ -f "$HYPR_MAC_DIR/$f" ] && sed -i "s|__HOME__|$HOME|g" "$HYPR_MAC_DIR/$f"
     done
     # hypridle.conf: written when missing and updated while it is still the one we wrote, but a file you (or
-    # enable-sleep-lock.sh) changed is never overwritten
+    # enable-sleep-lock) changed is never overwritten
     if [ -f "$HYPR_MAC_DIR/hypridle.conf" ]; then install_managed "$HYPR_MAC_DIR/hypridle.conf" "$HYPR_DIR/hypridle.conf"; fi
     find "$HYPR_MAC_DIR" -type f \( -name '*.sh' -o -name '*.py' -o -name 'macshell-make-sounds' \) -exec chmod +x {} + 2>/dev/null || true
     n=$(find "$HYPR_MAC_DIR/scripts" -maxdepth 1 -type f \( -name 'macshell-*.sh' -o -name 'macshell-*.py' -o -name 'macshell-make-sounds' \) | wc -l)
@@ -1659,7 +1659,7 @@ SHIM
 # a zip download (instead of a git clone / release tarball) loses the executable bit
 fix_modes() { # fix_modes <installed folder>
     [ -d "$1" ] || return 0
-    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name genius-lyrics -o -name spotify-canvas -o -name macshell-make-sounds -o -name fixfont -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
+    find "$1" -type f \( -name '*.sh' -o -name '*.py' -o -name genius-lyrics -o -name spotify-canvas -o -name macshell-make-sounds -o -name fixfont -o -name enable-sleep-lock -o -name macshell-update \) -exec chmod +x {} + 2>/dev/null || true
     return 0
 }
 
@@ -1761,7 +1761,7 @@ write_macshell_lua() {
 hl.on("hyprland.start", function()
     hl.exec_cmd("awww-daemon")
     -- Install/update Hypridle's before_sleep_cmd hook (lid close is covered when it suspends).
-    hl.exec_cmd("sh ~/.config/quickshell/MacLock/enable-sleep-lock.sh")
+    hl.exec_cmd("~/.config/quickshell/MacLock/enable-sleep-lock")
     hl.exec_cmd("sh ~/.local/bin/macshell-start")
 end)
 -- The Settings window floats and centres itself when it opens, so it needs no window rule.
@@ -2022,7 +2022,7 @@ login_setup() {
     # the login screen = your MacLock (the same LockScreen.qml, shaders, fonts) + the greeter's own files
     cp -a "$LOCK_DEST"/. "$stage/sys/"
     local f
-    for f in shell.qml lock-via-ipc.sh enable-sleep-lock.sh build-shaders.sh hyprland.lua README.md spotify-canvas genius-lyrics .gitkeep; do rm -rf "$stage/sys/$f"; done
+    for f in shell.qml lock-via-ipc.sh enable-sleep-lock build-shaders.sh hyprland.lua README.md spotify-canvas genius-lyrics .gitkeep; do rm -rf "$stage/sys/$f"; done
     cp -a "$src"/. "$stage/sys/"
     mv "$stage/sys/macshell-greeter" "$stage/macshell-greeter"
     mv "$stage/sys/macshell-greeter-apply" "$stage/apply.sh"

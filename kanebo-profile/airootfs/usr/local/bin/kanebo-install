@@ -182,7 +182,7 @@ case "$DESKTOP_CHOICE" in
       libnotify brightnessctl upower \
       bluez bluez-utils inotify-tools \
       inter-font noto-fonts noto-fonts-emoji papirus-icon-theme ttf-dejavu \
-      rsync jq python playerctl kitty thunar zenity wtype ffmpeg imagemagick fastfetch curl \
+      rsync jq playerctl kitty thunar zenity wtype ffmpeg imagemagick fastfetch curl \
       firefox sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
     ;;

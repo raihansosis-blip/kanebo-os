@@ -13,6 +13,7 @@ so the archiso build does not need a Rust toolchain.
 | `genius-lyrics` | `crates/genius-lyrics` | `MacShell/genius-lyrics.py`, `MacLock/genius-lyrics.py` |
 | `spotify-canvas` | `crates/spotify-canvas` | `MacLock/spotify-canvas.py` |
 | `macshell-make-sounds` | `crates/macshell-make-sounds` | `hypr-macshell/scripts/macshell-make-sounds.py` |
+| `enable-sleep-lock` | `crates/enable-sleep-lock` | `MacLock/enable-sleep-lock.sh` |
 | `fixfont` | `crates/fixfont` | `MacShell/fixfont.py` |
 
 The QML, shell hooks, and archiso profile files that cannot be replaced by a
