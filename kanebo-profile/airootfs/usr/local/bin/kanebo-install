@@ -331,9 +331,11 @@ else
   fi
 
   read -r FREE_START FREE_END FREE_SIZE <<< "$FREE_INFO"
-  # parted rejects a partition ending exactly at the last sector; leave 1 MiB and start at >= 1 MiB
+  # parted prints free space rounded to MiB, so the displayed start can be a few
+  # sectors inside the neighbouring partition. Keep 1 MiB clear on both sides.
+  # (It also rejects a partition ending exactly at the last sector.)
   FREE_END=$(awk "BEGIN{printf \"%.2f\", $FREE_END - 1}")
-  FREE_START=$(awk "BEGIN{printf \"%.2f\", ($FREE_START < 1 ? 1 : $FREE_START)}")
+  FREE_START=$(awk "BEGIN{printf \"%.2f\", ($FREE_START < 1 ? 1 : $FREE_START) + 1}")
   BEFORE_PARTS=$(lsblk -lnpo NAME "$DISK" | tail -n +2 | sort)
 
   if [[ "$BOOT_MODE" == "UEFI" ]]; then
