@@ -988,6 +988,9 @@ KMUC_EOF
   # Colorful Papirus icons that fit the dark background
   kwriteconfig6 --file "$KAN_CONF/kdeglobals" --group Icons --key Theme Papirus
 
+  # Instant animations (no window/menu animation delays)
+  kwriteconfig6 --file "$KAN_CONF/kdeglobals" --group KDE --key AnimationDurationFactor 0
+
   # Solid (non-transparent) popup menus: use the opaque dialog background variant
   if [[ -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz ]]; then
     cp -f /usr/share/plasma/desktoptheme/default/opaque/dialogs/background.svgz \
