@@ -182,7 +182,7 @@ case "$DESKTOP_CHOICE" in
       libnotify brightnessctl upower \
       bluez bluez-utils inotify-tools \
       inter-font noto-fonts noto-fonts-emoji papirus-icon-theme ttf-dejavu \
-      rsync jq python python-numpy playerctl kitty thunar zenity wtype ffmpeg imagemagick fastfetch curl \
+      rsync jq python playerctl kitty thunar zenity wtype ffmpeg imagemagick fastfetch curl \
       firefox sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
@@ -584,6 +584,15 @@ zram-size = min(ram / 2, 4096)
 compression-algorithm = zstd
 ZRAM_EOF
 
+# Kernel tunables that make zram swap work well and keep memory reclaim smooth
+cat > /etc/sysctl.d/99-kanebo-memory.conf <<'SYSCTL_EOF'
+# Tuned for zram swap (see the Arch Wiki: zram)
+vm.swappiness = 180
+vm.page-cluster = 0
+vm.watermark_boost_factor = 0
+vm.watermark_scale_factor = 125
+SYSCTL_EOF
+
 if [[ "$DESKTOP_CHOICE" == "1" || "$DESKTOP_CHOICE" == "3" || "$DESKTOP_CHOICE" == "4" || "$DESKTOP_CHOICE" == "5" ]]; then
   systemctl enable sddm
 fi
@@ -788,6 +797,18 @@ confirm_os_window_close 0
 font_family Noto Sans Mono
 font_size 11
 KITTY_EOF
+
+  # Lighter MacShell defaults: live window capture and live dock glass are the biggest
+  # RAM/CPU users in the shell. Liquid Glass still looks the same (it uses snapshots).
+  # Both can be turned back on in Dock Preferences.
+  install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "/home/$KAN_USER/.config/macdock"
+  cat > "/home/$KAN_USER/.config/macdock/settings.json" <<'MACDOCK_EOF'
+{
+  "windowCapture": false,
+  "glassLive": false
+}
+MACDOCK_EOF
+  chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macdock/settings.json"
 
   # Match the Hyprland cursor in GTK apps (do not overwrite user settings)
   for gtkdir in gtk-3.0 gtk-4.0; do
@@ -1001,6 +1022,13 @@ if [[ "$DESKTOP_CHOICE" == "4" ]]; then
   install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
       "$KAN_CONF" "$KAN_CONF/autostart" \
       "$KAN_HOME/.local/share" "$KAN_HOME/.cache"
+
+  # Baloo (the KDE file indexer) keeps a database of every file and wakes up in the
+  # background all the time: off by default, it is the heaviest idle service in Plasma.
+  cat > "$KAN_CONF/baloofilerc" <<'BALOO_EOF'
+[Basic Settings]
+Indexing-Enabled=false
+BALOO_EOF
 
   # Start the Material You color generator automatically on login
   cat > "$KAN_CONF/autostart/kde-material-you-colors.desktop" <<'KMUC_EOF'

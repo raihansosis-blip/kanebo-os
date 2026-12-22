@@ -25,6 +25,20 @@ cara build, cara rilis, dan cara update.
 | 8 | Mirror pacman lambat | Diperbaiki: reflector memilih mirror tercepat saat install + `reflector.timer` di sistem target |
 | 9 | Minta pilihan GPU manual dan power management dihapus | Diperbaiki: menu pilihan GPU di installer, `power-profiles-daemon` dihapus |
 
+### Perbaikan manajemen RAM (22 Des 2026)
+
+Laporan: MacShell memakai ~2 GB RAM begitu login (ThinkPad T490, 24 GB), LXQt idle terasa tinggi.
+
+| Perubahan | Di mana |
+| --- | --- |
+| Live window capture dan live dock glass MacShell dimatikan default (`windowCapture`, `glassLive` di `macdock/settings.json`) - Liquid Glass tetap sama karena memakai snapshot | `kanebo-install`, opsi 3 |
+| Indexer file KDE Baloo dimatikan (`baloofilerc` → `Indexing-Enabled=false`) | `kanebo-install`, opsi 4 |
+| Tunable kernel untuk zram (`swappiness=180`, `page-cluster=0`, watermark) | `kanebo-install`, semua opsi |
+| `python-numpy` dihapus dari opsi Hyprland (helper MacShell sudah Rust) | `kanebo-install`, opsi 3 |
+
+Catatan: `rust/crates/` sudah terintegrasi di upstream (binary Rust ada di `airootfs`, bukan script bash/Python lagi).
+LXQt sendiri sudah ramping (Xorg + panel + pcmanfm); sisa pemakaian RAM besar biasanya Firefox atau kernel/driver GPU.
+
 
 ## Struktur
 
