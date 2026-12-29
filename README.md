@@ -23,8 +23,10 @@ Kanebo OS sits on top of Arch Linux and follows the same rolling release model: 
 | **3** | **Hyprland + MacShell** | The **Hyprland** Wayland compositor, dressed up like macOS Tahoe with **[MacShell](https://github.com/0-ss/MacShell)** (Quickshell): menu bar, a Dock with the *Liquid Glass* effect, Spotlight, Control Center, desktop widgets, and the MacLock lock screen. Installed and enabled for you. |
 | **4** | **KDE Plasma (Material You)** | KDE Plasma with **[KDE Material You Colors](https://github.com/luisbocanegra/kde-material-you-colors)**: the color scheme is generated from your wallpaper automatically, with the **[Katerial](https://github.com/jmawet/katerial)** Material style, Papirus icons and the Material You widget included, plus SDDM. |
 | **5** | **MangoWM + Noctalia** | The **MangoWM** Wayland compositor (dwl-based, smooth animations) with the **Noctalia** desktop shell, plus SDDM. MangoWM is bundled in the ISO, so no AUR build is needed. |
+| **6** | **DWM** | The classic **dwm** dynamic window manager for X11, with kitty, dmenu, Firefox and the Xorg stack. Starts automatically on TTY1 after you log in - no display manager. |
+| **7** | **DWL** | **dwl** (dwm for Wayland) with XWayland support, kitty, fuzzel, Firefox and xdg-desktop-portal-wlr. Starts automatically on TTY1 after you log in - no display manager. |
 
-Whichever option you choose, the installer asks which GPU driver to install (Intel, AMD, NVIDIA Turing or newer, NVIDIA older, virtual graphics, or none).
+Whichever option you choose, the installer asks which GPU driver to install (Intel, AMD, NVIDIA Turing or newer, NVIDIA older, virtual graphics, or none). The Wayland desktops (Hyprland, MangoWM, DWL) include **xorg-xwayland** so older X11 applications and Steam work out of the box.
 
 ## Features
 
@@ -32,7 +34,8 @@ Whichever option you choose, the installer asks which GPU driver to install (Int
 - **Hyprland + MacShell** ready to use: the `hyprland.lua` config is prepared, MacShell is installed from the copy bundled in the ISO (no internet needed) and starts automatically at login.
 - **Bibata Modern Ice cursor**: the default cursor for Hyprland + MacShell uses Bibata Modern Ice (24 px / Medium), matched in GTK apps as well.
 - **Styled terminal**: kitty comes with a transparent, blurred macOS-style look.
-- **SDDM** is set up for every desktop option; for the Hyprland option it defaults to the plain Hyprland session (`uwsm` is installed as well) and the Kanebo wallpaper is applied at login.
+- **SDDM** is set up for LXQt, Hyprland + MacShell, KDE Plasma and MangoWM; for the Hyprland option it defaults to the plain Hyprland session (`uwsm` is installed as well) and the Kanebo wallpaper is applied at login. **DWM** and **DWL** skip the display manager: after you type your username and password on TTY1, `~/.bash_profile` launches `startx` (dwm) or `dbus-run-session -- dwl` automatically.
+- **XWayland** (`xorg-xwayland`) is included on every Wayland desktop option, so X11 apps and Steam work without extra setup.
 - **AUR-ready**: `[multilib]` is enabled, `base-devel` + `git` are installed and **yay** is preinstalled, so the AUR works right after install without building anything.
 - **NetworkManager** (`nmcli` / `nmtui`) for network connections.
 - **PipeWire** + WirePlumber for audio.
@@ -75,6 +78,25 @@ A few default shortcuts once you are in Hyprland:
 | `Super + Return` | Terminal (kitty) |
 | `Super + Q` | Close window |
 | `Super + 1..0` | Switch workspace |
+
+## DWM & DWL (options 6 & 7)
+
+Both suckless desktops use the upstream defaults (Modkey = **Alt**), with kitty as
+the terminal and a few Kanebo defaults:
+
+| Shortcut | Function |
+| --- | --- |
+| `Alt + Shift + Return` | Terminal (kitty) |
+| `Alt + P` | Launcher (`dmenu_run` on dwm, `fuzzel` on dwl) |
+| `Alt + J` / `Alt + K` | Next / previous window |
+| `Alt + Return` | Move focused window to master |
+| `Alt + 1..9` | Switch tag |
+| `Alt + Shift + 1..9` | Move window to tag |
+| `Alt + Shift + C` | Close window |
+| `Alt + Shift + Q` | Quit desktop |
+
+Their prebuilt packages live in `kanebo-profile/airootfs/usr/share/kanebo/packages/`
+and are rebuilt from `suckless/` with `./build.sh` (see [`suckless/README.md`](suckless/README.md)).
 
 ## Downloads
 

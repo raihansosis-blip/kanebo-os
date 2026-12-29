@@ -1,0 +1,35 @@
+# Kanebo OS: dwl with XWayland support, kitty terminal and fuzzel launcher
+pkgname=dwl
+pkgver=0.9
+pkgrel=1.1
+pkgdesc="Simple, hackable dynamic tiling Wayland compositor (dwm for Wayland)"
+arch=('x86_64')
+url="https://codeberg.org/dwl/dwl"
+license=('GPL')
+depends=('wlroots0.20' 'libxcb' 'xcb-util-wm')
+makedepends=('wayland-protocols')
+provides=('wayland-compositor')
+options=(!debug)
+source=("https://codeberg.org/dwl/dwl/releases/download/v$pkgver/$pkgname-v$pkgver.tar.gz"
+        config.h)
+sha256sums=('51ed5da49942ca3272b6f2c4f1d7641b0b947a6eb1c264dce8a65b4d245596af'
+            'SKIP')
+
+prepare() {
+  cd "$srcdir/$pkgname-v$pkgver"
+  cp -fv "$srcdir/config.h" config.h
+  # Build with XWayland support (Steam and older X11 applications)
+  sed -i 's/^XWAYLAND =$/XWAYLAND = -DXWAYLAND/' config.mk
+  sed -i 's/^XLIBS =$/XLIBS = xcb xcb-icccm/' config.mk
+}
+
+build() {
+  cd "$srcdir/$pkgname-v$pkgver"
+  make
+}
+
+package() {
+  cd "$srcdir/$pkgname-v$pkgver"
+  make PREFIX=/usr DESTDIR="$pkgdir" install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

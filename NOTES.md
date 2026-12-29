@@ -39,6 +39,17 @@ Laporan: MacShell memakai ~2 GB RAM begitu login (ThinkPad T490, 24 GB), LXQt id
 Catatan: `rust/crates/` sudah terintegrasi di upstream (binary Rust ada di `airootfs`, bukan script bash/Python lagi).
 LXQt sendiri sudah ramping (Xorg + panel + pcmanfm); sisa pemakaian RAM besar biasanya Firefox atau kernel/driver GPU.
 
+### Desktop DWM & DWL (29 Des 2026)
+
+| Perubahan | Di mana |
+| --- | --- |
+| Opsi 6 **DWM** (X11) dan opsi 7 **DWL** (Wayland) ditambahkan ke installer | `kanebo-install` |
+| `xorg-xwayland` ditambahkan ke semua opsi Wayland (Hyprland, KDE, MangoWM, DWL) untuk aplikasi X11 lama dan Steam | `kanebo-install` |
+| DWM/DWL tanpa display manager: login di TTY1 lalu `~/.bash_profile` menjalankan `startx` / `dbus-run-session -- dwl` | `kanebo-install` |
+| Paket `dwm` dan `dwl` (XWayland aktif) di-bundle di ISO; sumber + config di `suckless/` | `suckless/`, `airootfs/usr/share/kanebo/packages/` |
+
+Cara rebuild paket suckless: `cd suckless && ./build.sh` (butuh `wlroots0.20`, `wayland-protocols`, `libxcb`, `xcb-util-wm`).
+
 
 ## Struktur
 
@@ -55,6 +66,12 @@ Repositori ada dua (keduanya milik `raihansosis-blip`):
 2. `kanebo-linux` (private) - isi `kanebo-profile/` itu sendiri.
 
 Setiap perubahan di `kanebo-profile/` biasanya di-commit dan di-push ke **kedua** repo.
+
+## Suckless helpers
+
+`dwm` and `dwl` are built from `suckless/` (custom `config.h`, `dwl` compiled with
+XWayland support). Rebuild the packages with `cd suckless && ./build.sh`; the
+resulting `.pkg.tar.zst` files are copied into `kanebo-profile/airootfs/usr/share/kanebo/packages/`.
 
 ## Rust helpers
 

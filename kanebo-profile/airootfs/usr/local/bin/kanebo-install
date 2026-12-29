@@ -159,8 +159,10 @@ echo "2) TTY Only (no desktop, GPU drivers are still installed)"
 echo "3) Hyprland + MacShell (macOS Tahoe style, Quickshell) + SDDM"
 echo "4) KDE Plasma (By Alip) + SDDM"
 echo "5) MangoWM + Noctalia (Wayland) + SDDM"
+echo "6) DWM (X11, suckless) - login via TTY"
+echo "7) DWL (Wayland, suckless) - login via TTY"
 echo
-read -r -p "Enter your choice [1-5]: " DESKTOP_CHOICE
+read -r -p "Enter your choice [1-7]: " DESKTOP_CHOICE
 
 DESKTOP_PKGS=""
 DESKTOP_NAME=""
@@ -175,7 +177,7 @@ case "$DESKTOP_CHOICE" in
     ;;
   3)
     DESKTOP_PKGS="hyprland quickshell hyprlock hypridle hyprpaper hyprpicker hyprsunset awww \
-      xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
+      xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-utils xdg-user-dirs xorg-xwayland \
       hyprpolkitagent polkit \
       qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-svg qt6-multimedia-ffmpeg \
       grim slurp wl-clipboard wf-recorder cliphist \
@@ -187,16 +189,30 @@ case "$DESKTOP_CHOICE" in
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   4)
-    DESKTOP_PKGS="plasma-meta konsole dolphin firefox sddm papirus-icon-theme python-dbus python-numpy plasma5support python-pillow python-magic pybind11 imagemagick"
+    DESKTOP_PKGS="plasma-meta konsole dolphin firefox sddm papirus-icon-theme xorg-xwayland python-dbus python-numpy plasma5support python-pillow python-magic pybind11 imagemagick"
     DESKTOP_NAME="KDE Plasma (By Alip)"
     ;;
   5)
-    DESKTOP_PKGS="noctalia kitty rofi xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
+    DESKTOP_PKGS="noctalia kitty rofi xorg-xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
       polkit grim slurp wl-clipboard cliphist libnotify brightnessctl upower playerctl \
       noto-fonts noto-fonts-emoji ttf-dejavu papirus-icon-theme \
       htop fastfetch curl jq python \
       sddm"
     DESKTOP_NAME="MangoWM + Noctalia"
+    ;;
+  6)
+    DESKTOP_PKGS="xorg-server xorg-xinit xorg-xrandr xorg-xrdb xorg-xset xorg-xsetroot \
+      xf86-input-libinput xf86-video-vesa dmenu kitty xdg-utils xdg-user-dirs \
+      firefox htop fastfetch curl jq \
+      noto-fonts noto-fonts-emoji ttf-dejavu papirus-icon-theme"
+    DESKTOP_NAME="DWM"
+    ;;
+  7)
+    DESKTOP_PKGS="wlroots0.20 xorg-xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
+      polkit kitty fuzzel \
+      firefox htop fastfetch curl jq \
+      noto-fonts noto-fonts-emoji ttf-dejavu papirus-icon-theme"
+    DESKTOP_NAME="DWL"
     ;;
   *)
     echo "ERROR: Invalid choice."
@@ -548,6 +564,8 @@ for pkg in /usr/share/kanebo/packages/*.pkg.tar.zst; do
   [[ -e "$pkg" ]] || continue
   case "$(basename "$pkg")" in
     mangowm*) [[ "$DESKTOP_CHOICE" == "5" ]] || continue ;;
+    dwm*) [[ "$DESKTOP_CHOICE" == "6" ]] || continue ;;
+    dwl*) [[ "$DESKTOP_CHOICE" == "7" ]] || continue ;;
     kde-material-you-colors*|python-materialyoucolor*|python-pywal16*)
       [[ "$DESKTOP_CHOICE" == "4" ]] || continue
       # Install together: kde-material-you-colors depends on the other two
@@ -1010,6 +1028,60 @@ MANGO_BINDS_EOF
 
   cp -f /usr/share/backgrounds/kanebo.jpg "/home/$KAN_USER/Pictures/Wallpapers/kanebo.jpg" 2>/dev/null || true
   chown -R "$KAN_USER:$KAN_USER" "$MANGO_DIR" "/home/$KAN_USER/Pictures" || true
+  set -e
+fi
+
+if [[ "$DESKTOP_CHOICE" == "6" ]]; then
+  # No display manager: dwm starts from TTY1 after the user logs in
+  set +e
+  echo ">>> Setting up the DWM configuration for $KAN_USER..."
+  KAN_HOME="/home/$KAN_USER"
+  install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "$KAN_HOME"
+
+  cat > "$KAN_HOME/.xinitrc" <<'XINITRC_EOF'
+#!/bin/sh
+# Kanebo OS - start dwm
+[ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
+xsetroot -solid "#222222"
+exec dwm
+XINITRC_EOF
+  chmod 755 "$KAN_HOME/.xinitrc"
+  chown "$KAN_USER:$KAN_USER" "$KAN_HOME/.xinitrc"
+
+  KAN_PROFILE="$KAN_HOME/.bash_profile"
+  touch "$KAN_PROFILE"
+  if ! grep -q 'KANEBO_TTY_AUTOSTART' "$KAN_PROFILE"; then
+    cat >> "$KAN_PROFILE" <<'DWM_PROFILE_EOF'
+
+# KANEBO_TTY_AUTOSTART - start dwm on tty1 after login (no display manager)
+if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  exec startx "$HOME/.xinitrc"
+fi
+DWM_PROFILE_EOF
+  fi
+  chown "$KAN_USER:$KAN_USER" "$KAN_PROFILE"
+  set -e
+fi
+
+if [[ "$DESKTOP_CHOICE" == "7" ]]; then
+  # No display manager: dwl starts from TTY1 after the user logs in
+  set +e
+  echo ">>> Setting up the DWL configuration for $KAN_USER..."
+  KAN_HOME="/home/$KAN_USER"
+  install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" "$KAN_HOME"
+
+  KAN_PROFILE="$KAN_HOME/.bash_profile"
+  touch "$KAN_PROFILE"
+  if ! grep -q 'KANEBO_TTY_AUTOSTART' "$KAN_PROFILE"; then
+    cat >> "$KAN_PROFILE" <<'DWL_PROFILE_EOF'
+
+# KANEBO_TTY_AUTOSTART - start dwl on tty1 after login (no display manager)
+if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  exec dbus-run-session -- dwl
+fi
+DWL_PROFILE_EOF
+  fi
+  chown "$KAN_USER:$KAN_USER" "$KAN_PROFILE"
   set -e
 fi
 
