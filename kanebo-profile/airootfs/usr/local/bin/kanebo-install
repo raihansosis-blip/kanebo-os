@@ -423,11 +423,11 @@ if [[ -n "$EFI_PART" ]]; then
 fi
 
 echo ">>> Installing the base system + $DESKTOP_NAME ..."
-# Split firmware packages: everything the `linux-firmware` meta pulls except the 104 MB
-# NVIDIA firmware (unused by the proprietary driver) and 212 MB Qualcomm firmware.
-BASE_PKGS="base linux \
+# Split firmware packages (same set the `linux-firmware` meta pulls, kept explicit).
+BASE_PKGS="base base-devel linux \
   linux-firmware-amd linux-firmware-amdgpu linux-firmware-atheros linux-firmware-broadcom \
-  linux-firmware-cirrus linux-firmware-intel linux-firmware-mediatek linux-firmware-other \
+  linux-firmware-cirrus linux-firmware-intel linux-firmware-mediatek \
+  linux-firmware-nvidia linux-firmware-other \
   linux-firmware-radeon linux-firmware-realtek linux-firmware-ti \
   sudo networkmanager wpa_supplicant ca-certificates grub \
   nano less git os-prober pciutils fuse3 zram-generator"

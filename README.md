@@ -10,7 +10,7 @@ This repository is the official home of Kanebo OS: the source, the documentation
 
 ## About
 
-Kanebo OS sits on top of Arch Linux and follows the same rolling release model: packages come straight from the official Arch repositories, and `yay` is preinstalled with `[multilib]` enabled. The live ISO boots on both **BIOS Legacy (Syslinux)** and **UEFI (GRUB)** machines, and the interactive `kanebo-install` CLI installer takes care of the rest. Installs are kept lean on purpose: `base-devel` is not preinstalled, so install it once (`sudo pacman -S base-devel`) only if you want to build packages from the AUR.
+Kanebo OS sits on top of Arch Linux and follows the same rolling release model: packages come straight from the official Arch repositories, and `yay` is preinstalled with `[multilib]` enabled. The live ISO boots on both **BIOS Legacy (Syslinux)** and **UEFI (GRUB)** machines, and the interactive `kanebo-install` CLI installer takes care of the rest. Installs are kept lean on purpose, but `base-devel` and `git` are installed in the target system so `yay` is ready to build AUR packages; the live ISO itself stays minimal without the toolchain.
 
 ## Desktop options
 
@@ -36,8 +36,8 @@ Whichever option you choose, the installer asks which GPU driver to install (Int
 - **Styled terminal**: kitty comes with a transparent, blurred macOS-style look.
 - **SDDM** is set up for LXQt, Hyprland + MacShell, KDE Plasma and MangoWM; for the Hyprland option it defaults to the plain Hyprland session (`uwsm` is installed as well) and the Kanebo wallpaper is applied at login. **DWM** and **DWL** skip the display manager: after you type your username and password on TTY1, `~/.bash_profile` launches `startx` (dwm) or `dbus-run-session -- dwl` automatically.
 - **XWayland** (`xorg-xwayland`) is included on every Wayland desktop option, so X11 apps and Steam work without extra setup.
-- **AUR-ready**: `[multilib]` is enabled, `git` and **yay** are preinstalled. `base-devel` is left out by default to keep the system small; install it once with `sudo pacman -S base-devel` when you want to build AUR packages.
-- **Lean by default**: no guest/cloud tooling or developer toolchain in the live ISO, slim desktop package sets, and the installer cleans the pacman cache and temporary files after installation.
+- **AUR-ready**: `[multilib]` is enabled, `base-devel` + `git` are installed and **yay** is preinstalled, so the AUR works right after install without building anything first.
+- **Lean by default**: no guest/cloud tooling or developer toolchain in the live ISO (the toolchain is installed into the target system only), slim desktop package sets, and the installer cleans the pacman cache and temporary files after installation.
 - **NetworkManager** (`nmcli` / `nmtui`) for network connections.
 - **PipeWire** + WirePlumber for audio (all desktop options; skipped for TTY Only).
 - **`kanebo-fetch`** - Kanebo's signature system info display (also available as `fastfetch`).
