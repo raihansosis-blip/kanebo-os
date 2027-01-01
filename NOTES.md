@@ -5,7 +5,7 @@ cara build, cara rilis, dan cara update.
 
 ## Status
 
-- Rilis terakhir: **v1.16** (lihat halaman [Releases](https://github.com/raihansosis-blip/kanebo-os/releases)).
+- Rilis terakhir: **v1.22** (lihat halaman [Releases](https://github.com/raihansosis-blip/kanebo-os/releases)).
 - Yang sudah diuji (di QEMU/OVMF): boot BIOS + UEFI, instalasi bersih untuk opsi KDE,
   MangoWM + Noctalia, dan TTY; instalasi dualboot Windows (GRUB mendeteksi dan me-chainload Windows).
 - Sudah diuji di **hardware asli** (ThinkPad X280, Intel i7-8650U, 21 Des 2026): semua 5 opsi
@@ -50,6 +50,14 @@ LXQt sendiri sudah ramping (Xorg + panel + pcmanfm); sisa pemakaian RAM besar bi
 
 Cara rebuild paket suckless: `cd suckless && ./build.sh` (butuh `wlroots0.20`, `wayland-protocols`, `libxcb`, `xcb-util-wm`).
 
+### Logo baru (2 Jan 2027)
+
+| Perubahan | Di mana |
+| --- | --- |
+| Banner README diganti logo Kanebo baru (SVG/PNG/ikon, termasuk versi transparan) | `assets/`, `README.md` |
+| Logo di-bundle di ISO dan disalin ke sistem hasil instalasi | `kanebo-profile/airootfs/usr/share/kanebo/branding/` |
+| Ikon Kanebo dipasang di tema ikon hicolor (`kanebo-icon`, `kanebo-logo`) supaya About MacShell menampilkannya | `airootfs/usr/share/icons/hicolor/`, `airootfs/etc/os-release` (`LOGO=kanebo-icon`) |
+
 
 ## Struktur
 
@@ -58,7 +66,7 @@ Cara rebuild paket suckless: `cd suckless && ./build.sh` (butuh `wlroots0.20`, `
   - `packages.x86_64` - paket live ISO.
   - `grub/`, `syslinux/` - config boot.
 - `prebuilt/` - ISO hasil build + `SHA256SUMS` (ISO tidak di-commit, terlalu besar).
-- `assets/` - gambar README.
+- `assets/` - logo dan gambar README.
 
 Repositori ada dua (keduanya milik `raihansosis-blip`):
 

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="1600" height="1600" role="img" aria-labelledby="title desc">
+  <title id="title">Kanebo — Arch-based Linux</title>
+  <desc id="desc">Minimalist Kanebo logo: an ink-navy rounded tile holding an arched K monogram with a vermilion sun, above a custom KANEBO wordmark and the tagline ARCH-BASED LINUX.</desc>
+
+  <defs>
+    <!-- Custom geometric monoline glyphs: 100-unit cap height, 12-unit stroke -->
+    <g id="g-K"><path d="M6 6 V94 M6 52 L66 6 M26 38 L67 94"/></g>
+    <g id="g-A"><path d="M6 94 L41 6 L76 94 M21 67 H61"/></g>
+    <g id="g-N"><path d="M6 94 V6 L70 94 V6"/></g>
+    <g id="g-E"><path d="M56 6 H6 V94 H56 M6 50 H48"/></g>
+    <g id="g-B"><path d="M6 6 V94 M6 6 H34 C52 6 60 15 60 28 C60 41 52 50 34 50 H6 M34 50 C55 50 62 60 62 72 C62 85 54 94 34 94 H6"/></g>
+    <g id="g-O"><ellipse cx="42" cy="50" rx="36" ry="44"/></g>
+    <g id="g-R"><path d="M6 94 V6 H34 C52 6 62 16 62 30 C62 45 52 54 34 54 H6 M36 54 C46 67 56 81 66 94"/></g>
+    <g id="g-C"><path d="M67 22 C61 11 53 6 43 6 C21 6 6 25 6 50 C6 75 21 94 43 94 C54 94 62 88 68 78"/></g>
+    <g id="g-H"><path d="M6 6 V94 M70 6 V94 M6 50 H70"/></g>
+    <g id="g-S"><path d="M58 22 C52 11 43 6 33 6 C18 6 8 15 8 28 C8 41 18 46 33 50 C49 54 59 60 59 73 C59 86 48 94 33 94 C20 94 10 88 5 77"/></g>
+    <g id="g-D"><path d="M6 6 V94 M6 6 H27 C55 6 70 22 70 50 C70 78 55 94 27 94 H6"/></g>
+    <g id="g-L"><path d="M6 6 V94 H50"/></g>
+    <g id="g-I"><path d="M7 6 V94"/></g>
+    <g id="g-U"><path d="M6 6 V58 C6 80 20 94 38 94 C56 94 70 80 70 58 V6"/></g>
+    <g id="g-X"><path d="M6 6 L68 94 M68 6 L6 94"/></g>
+    <g id="g-dash"><path d="M8 55 H28"/></g>
+  </defs>
+
+  <!-- Warm ivory field -->
+  <rect width="1600" height="1600" fill="#F3EEE4"/>
+
+  <!-- Lockup, vertically centred -->
+  <g transform="translate(0 462)">
+
+    <!-- Brand mark: ink tile with arched K and vermilion sun -->
+    <g transform="translate(616 0)">
+      <rect width="368" height="368" rx="96" fill="#132235"/>
+      <g fill="none" stroke="#F3EEE4" stroke-width="31" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M110 96 V272"/>
+        <path d="M110 190 C166 192 192 146 240 96"/>
+        <path d="M110 190 C168 200 208 236 244 272"/>
+      </g>
+      <circle cx="270" cy="172" r="19" fill="#E4553A"/>
+    </g>
+
+    <!-- KANEBO wordmark: 622 units wide at 1.08 scale -> 671.8 px -->
+    <g transform="translate(464.12 498) scale(1.08)" fill="none" stroke="#142235" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#g-K" x="0"/>
+      <use href="#g-A" x="108"/>
+      <use href="#g-N" x="226"/>
+      <use href="#g-E" x="338"/>
+      <use href="#g-B" x="434"/>
+      <use href="#g-O" x="538"/>
+    </g>
+
+    <!-- ARCH-BASED LINUX tagline: 1550 units wide at 0.27 scale -> 418.5 px -->
+    <g transform="translate(590.75 650) scale(0.27)" fill="none" stroke="#142235" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#g-A" x="0"/>
+      <use href="#g-R" x="118"/>
+      <use href="#g-C" x="226"/>
+      <use href="#g-H" x="336"/>
+      <use href="#g-dash" x="448"/>
+      <use href="#g-B" x="520"/>
+      <use href="#g-A" x="624"/>
+      <use href="#g-S" x="742"/>
+      <use href="#g-E" x="844"/>
+      <use href="#g-D" x="940"/>
+      <!-- word space -->
+      <use href="#g-L" x="1112"/>
+      <use href="#g-I" x="1202"/>
+      <use href="#g-N" x="1252"/>
+      <use href="#g-U" x="1364"/>
+      <use href="#g-X" x="1476"/>
+    </g>
+  </g>
+</svg>

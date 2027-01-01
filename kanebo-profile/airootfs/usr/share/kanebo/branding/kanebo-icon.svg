@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title desc">
+  <title id="title">Kanebo icon</title>
+  <desc id="desc">Kanebo app icon: ink-navy rounded tile with an ivory arched K monogram and a vermilion sun.</desc>
+  <g transform="translate(112 112) scale(2.173913)">
+    <rect width="368" height="368" rx="96" fill="#132235"/>
+    <g fill="none" stroke="#F3EEE4" stroke-width="31" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M110 96 V272"/>
+      <path d="M110 190 C166 192 192 146 240 96"/>
+      <path d="M110 190 C168 200 208 236 244 272"/>
+    </g>
+    <circle cx="270" cy="172" r="19" fill="#E4553A"/>
+  </g>
+</svg>

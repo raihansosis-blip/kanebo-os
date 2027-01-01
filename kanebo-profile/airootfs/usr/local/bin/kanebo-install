@@ -510,6 +510,21 @@ if [[ -d /usr/share/kanebo/MacShell ]]; then
   cp -a /usr/share/kanebo/MacShell /mnt/usr/share/kanebo/MacShell
 fi
 
+# Bring the Kanebo logo/branding into the target (About window, icons)
+if [[ -d /usr/share/kanebo/branding ]]; then
+  install -d -m 755 /mnt/usr/share/kanebo
+  cp -a /usr/share/kanebo/branding /mnt/usr/share/kanebo/branding
+fi
+if [[ -f /usr/share/icons/hicolor/scalable/apps/kanebo-icon.svg ]]; then
+  install -d -m 755 /mnt/usr/share/icons/hicolor/scalable/apps
+  cp -f /usr/share/icons/hicolor/scalable/apps/kanebo-icon.svg /mnt/usr/share/icons/hicolor/scalable/apps/
+  cp -f /usr/share/icons/hicolor/scalable/apps/kanebo-logo.svg /mnt/usr/share/icons/hicolor/scalable/apps/ 2>/dev/null || true
+fi
+if [[ -f /usr/share/icons/hicolor/256x256/apps/kanebo-icon.png ]]; then
+  install -d -m 755 /mnt/usr/share/icons/hicolor/256x256/apps
+  cp -f /usr/share/icons/hicolor/256x256/apps/kanebo-icon.png /mnt/usr/share/icons/hicolor/256x256/apps/
+fi
+
 # Prebuilt AUR helper (yay-bin) so the AUR works without building anything
 if [[ -d /usr/share/kanebo/packages ]]; then
   install -d -m 755 /mnt/usr/share/kanebo
@@ -1166,6 +1181,7 @@ ID=kanebo
 ID_LIKE=arch
 BUILD_ID=rolling
 ANSI_COLOR="38;2;23;147;209"
+LOGO=kanebo-icon
 OSREL_EOF
 
 printf 'Kanebo Linux \n \l\n' > /etc/issue

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/kanebo-title.jpg" alt="Kanebo OS" width="640">
+  <img src="assets/kanebo-logo.svg" alt="Kanebo OS" width="320">
 </p>
 
 # Kanebo OS
@@ -40,7 +40,7 @@ Whichever option you choose, the installer asks which GPU driver to install (Int
 - **NetworkManager** (`nmcli` / `nmtui`) for network connections.
 - **PipeWire** + WirePlumber for audio.
 - **`kanebo-fetch`** - Kanebo's signature system info display (also available as `fastfetch`).
-- **Kanebo branding**: wallpaper, `os-release`, motd, and installer configuration.
+- **Kanebo branding**: wallpaper, logo/icon, `os-release`, motd, and installer configuration.
 - **Rolling release** with the official Arch Linux repositories.
 
 ## Rust helpers
