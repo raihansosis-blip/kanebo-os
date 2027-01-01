@@ -5,7 +5,7 @@ cara build, cara rilis, dan cara update.
 
 ## Status
 
-- Rilis terakhir: **v1.22** (lihat halaman [Releases](https://github.com/raihansosis-blip/kanebo-os/releases)).
+- Rilis terakhir: **v1.22**; kandidat **v1.23** sudah diuji lokal (belum di-push). Lihat halaman [Releases](https://github.com/raihansosis-blip/kanebo-os/releases).
 - Yang sudah diuji (di QEMU/OVMF): boot BIOS + UEFI, instalasi bersih untuk opsi KDE,
   MangoWM + Noctalia, dan TTY; instalasi dualboot Windows (GRUB mendeteksi dan me-chainload Windows).
 - Sudah diuji di **hardware asli** (ThinkPad X280, Intel i7-8650U, 21 Des 2026): semua 5 opsi
@@ -22,7 +22,7 @@ cara build, cara rilis, dan cara update.
 | 4 | Boot live ke-4 gagal: `rootfs`/`/dev/disk/by-label/KANEBO` tidak ditemukan | Bukan ISO: log menunjukkan error USB (`device descriptor read/64, error -71`) - flashdisk/port USB. Coba port lain atau flashdisk lain |
 | 5 | MangoWM tanpa keybinds yang dikenal | Diperbaiki: `~/.config/mango/cfg/keybinds.conf` (Super-based) + autostart.conf |
 | 6-7 | TTY Only dan LXQt | Berjalan normal |
-| 8 | Mirror pacman lambat | Diperbaiki: reflector memilih mirror tercepat saat install + `reflector.timer` di sistem target |
+| 8 | Mirror pacman lambat | Diperbaiki: mirrorlist Indonesia/Singapore/global yang sudah dikurasi dibundel di ISO; reflector/python tidak lagi dibundel agar ISO & target kecil |
 | 9 | Minta pilihan GPU manual dan power management dihapus | Diperbaiki: menu pilihan GPU di installer, `power-profiles-daemon` dihapus |
 
 ### Perbaikan manajemen RAM (22 Des 2026)
@@ -57,6 +57,24 @@ Cara rebuild paket suckless: `cd suckless && ./build.sh` (butuh `wlroots0.20`, `
 | Banner README diganti logo Kanebo baru (SVG/PNG/ikon, termasuk versi transparan) | `assets/`, `README.md` |
 | Logo di-bundle di ISO dan disalin ke sistem hasil instalasi | `kanebo-profile/airootfs/usr/share/kanebo/branding/` |
 | Ikon Kanebo dipasang di tema ikon hicolor (`kanebo-icon`, `kanebo-logo`) supaya About MacShell menampilkannya | `airootfs/usr/share/icons/hicolor/`, `airootfs/etc/os-release` (`LOGO=kanebo-icon`) |
+
+### Optimasi ukuran ISO & sistem (2 Jan 2027)
+
+| Perubahan | Di mana |
+| --- | --- |
+| Live ISO hanya berisi paket inti: installer, kernel + firmware yang dipakai, NetworkManager, alat partisi/filesystem, mirrorlist statis. `base-devel`, `git`, `cloud-init`, guest tools (QEMU/VMware/VirtualBox/Hyper-V), `man-db`, `vim`, `htop`, `pv`, `openssh`, `squashfs-tools`, `mesa`, PipeWire, udisks2/polkit, `reflector`/Python, grub/efibootmgr dihapus dari live (`syslinux` tetap untuk validasi boot mode BIOS) | `kanebo-profile/packages.x86_64`, symlink service guest/cloud-init di `airootfs/etc/systemd/system/` |
+| Desktop lebih ramping: `noto-fonts` (106 MB) dan `papirus-icon-theme` (111 MB) tidak lagi dipilih untuk desktop, diganti `adwaita-icon-theme` / Breeze Dark (KDE masih menarik `noto-fonts` lewat `plasma-integration`); `base-devel`, `vim`, `man-db`, `bash-completion`, `htop`, `fastfetch`, `gvfs`, ikon oxygen/breeze tidak lagi di-install; opsi KDE memakai `plasma-desktop` + komponen inti (bukan `plasma-meta`); Bluetooth Hyprland hanya dipasang jika dipilih; TTY tanpa PipeWire; MangoWM eksplisit memasang `wlroots0.20 scenefx` | `kanebo-install` |
+| Target memakai paket firmware split tanpa `linux-firmware-nvidia` (hemat ~104 MB per instalasi) | `kanebo-install` (`BASE_PKGS`) |
+| `reflector` dan Python dihapus dari live ISO; `reflector` juga tidak lagi masuk target dan `reflector.timer` tidak diaktifkan. Mirrorlist statis ISO dipakai `pacstrap`; tweak VirtualBox MacShell memakai `jq` (bukan `python3`). (Di target, Python hanya ikut jika dibutuhkan `kitty` atau KDE Material You Colors) | `packages.x86_64`, `kanebo-install` |
+| Installer hanya menyalin aset desktop yang dipakai (MacShell/wallpaper/Bibata untuk Hyprland, Katerial untuk KDE) dan memperbaiki penyalinan fonts/Katerial | `kanebo-install` |
+| Setelah instalasi: cache pacman, `/tmp`, orphan package, sumber sementara `/usr/share/kanebo/*` (kecuali `branding`), dan log installer dihapus | `kanebo-install` (blok cleanup di chroot) |
+| `base-devel` tidak lagi preinstall; README menjelaskan cara install saat butuh build paket AUR | `README.md` |
+
+Hasil validasi lokal v1.23 (2 Jan 2027): ISO **748 MB** (164 paket live, sebelumnya 1.1 GB);
+boot live BIOS + UEFI berhasil; instalasi bersih KDE Plasma di QEMU berhasil (663 paket,
+4.2 GB terpakai), SDDM + Plasma Wayland login normal; cache pacman, `/tmp`, orphan, sumber
+sementara `/usr/share/kanebo/*`, dan `reflector.timer` terverifikasi bersih di target.
+Dependensi paket untuk ketujuh opsi desktop sudah diselesaikan tanpa error.
 
 
 ## Struktur

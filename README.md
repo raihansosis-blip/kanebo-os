@@ -10,7 +10,7 @@ This repository is the official home of Kanebo OS: the source, the documentation
 
 ## About
 
-Kanebo OS sits on top of Arch Linux and follows the same rolling release model: packages come straight from the official Arch repositories, and the AUR is ready to use out of the box (`[multilib]` is enabled, `base-devel` + `git` are installed, and `yay` comes preinstalled). The live ISO boots on both **BIOS Legacy (Syslinux)** and **UEFI (GRUB)** machines, and the interactive `kanebo-install` CLI installer takes care of the rest.
+Kanebo OS sits on top of Arch Linux and follows the same rolling release model: packages come straight from the official Arch repositories, and `yay` is preinstalled with `[multilib]` enabled. The live ISO boots on both **BIOS Legacy (Syslinux)** and **UEFI (GRUB)** machines, and the interactive `kanebo-install` CLI installer takes care of the rest. Installs are kept lean on purpose: `base-devel` is not preinstalled, so install it once (`sudo pacman -S base-devel`) only if you want to build packages from the AUR.
 
 ## Desktop options
 
@@ -21,7 +21,7 @@ Kanebo OS sits on top of Arch Linux and follows the same rolling release model: 
 | **1** | **LXQt** | The classic, lightweight choice: LXQt + Openbox + SDDM + the usual daily utilities. |
 | **2** | **TTY Only** | No desktop at all, just the terminal. Great for servers, or if you want to build your own desktop later. |
 | **3** | **Hyprland + MacShell** | The **Hyprland** Wayland compositor, dressed up like macOS Tahoe with **[MacShell](https://github.com/0-ss/MacShell)** (Quickshell): menu bar, a Dock with the *Liquid Glass* effect, Spotlight, Control Center, desktop widgets, and the MacLock lock screen. Installed and enabled for you. |
-| **4** | **KDE Plasma (Material You)** | KDE Plasma with **[KDE Material You Colors](https://github.com/luisbocanegra/kde-material-you-colors)**: the color scheme is generated from your wallpaper automatically, with the **[Katerial](https://github.com/jmawet/katerial)** Material style, Papirus icons and the Material You widget included, plus SDDM. |
+| **4** | **KDE Plasma (Material You)** | KDE Plasma with **[KDE Material You Colors](https://github.com/luisbocanegra/kde-material-you-colors)**: the color scheme is generated from your wallpaper automatically, with the **[Katerial](https://github.com/jmawet/katerial)** Material style, Breeze Dark icons and the Material You widget included, plus SDDM. |
 | **5** | **MangoWM + Noctalia** | The **MangoWM** Wayland compositor (dwl-based, smooth animations) with the **Noctalia** desktop shell, plus SDDM. MangoWM is bundled in the ISO, so no AUR build is needed. |
 | **6** | **DWM** | The classic **dwm** dynamic window manager for X11, with kitty, dmenu, Firefox and the Xorg stack. Starts automatically on TTY1 after you log in - no display manager. |
 | **7** | **DWL** | **dwl** (dwm for Wayland) with XWayland support, kitty, fuzzel, Firefox and xdg-desktop-portal-wlr. Starts automatically on TTY1 after you log in - no display manager. |
@@ -36,9 +36,10 @@ Whichever option you choose, the installer asks which GPU driver to install (Int
 - **Styled terminal**: kitty comes with a transparent, blurred macOS-style look.
 - **SDDM** is set up for LXQt, Hyprland + MacShell, KDE Plasma and MangoWM; for the Hyprland option it defaults to the plain Hyprland session (`uwsm` is installed as well) and the Kanebo wallpaper is applied at login. **DWM** and **DWL** skip the display manager: after you type your username and password on TTY1, `~/.bash_profile` launches `startx` (dwm) or `dbus-run-session -- dwl` automatically.
 - **XWayland** (`xorg-xwayland`) is included on every Wayland desktop option, so X11 apps and Steam work without extra setup.
-- **AUR-ready**: `[multilib]` is enabled, `base-devel` + `git` are installed and **yay** is preinstalled, so the AUR works right after install without building anything.
+- **AUR-ready**: `[multilib]` is enabled, `git` and **yay** are preinstalled. `base-devel` is left out by default to keep the system small; install it once with `sudo pacman -S base-devel` when you want to build AUR packages.
+- **Lean by default**: no guest/cloud tooling or developer toolchain in the live ISO, slim desktop package sets, and the installer cleans the pacman cache and temporary files after installation.
 - **NetworkManager** (`nmcli` / `nmtui`) for network connections.
-- **PipeWire** + WirePlumber for audio.
+- **PipeWire** + WirePlumber for audio (all desktop options; skipped for TTY Only).
 - **`kanebo-fetch`** - Kanebo's signature system info display (also available as `fastfetch`).
 - **Kanebo branding**: wallpaper, logo/icon, `os-release`, motd, and installer configuration.
 - **Rolling release** with the official Arch Linux repositories.

@@ -168,7 +168,7 @@ DESKTOP_PKGS=""
 DESKTOP_NAME=""
 case "$DESKTOP_CHOICE" in
   1)
-    DESKTOP_PKGS="lxqt openbox qterminal sddm pcmanfm-qt lxqt-themes oxygen-icons breeze-icons hicolor-icon-theme menu-cache gvfs xorg-server xorg-xinit xorg-xsetroot xf86-input-libinput xf86-video-vesa ttf-dejavu pavucontrol htop"
+    DESKTOP_PKGS="lxqt sddm xorg-server xorg-xinit xorg-xsetroot xf86-input-libinput xf86-video-vesa ttf-dejavu adwaita-icon-theme"
     DESKTOP_NAME="LXQt"
     ;;
   2)
@@ -182,36 +182,35 @@ case "$DESKTOP_CHOICE" in
       qt6-base qt6-declarative qt6-wayland qt6-shadertools qt6-svg qt6-multimedia-ffmpeg \
       grim slurp wl-clipboard wf-recorder cliphist \
       libnotify brightnessctl upower \
-      bluez bluez-utils inotify-tools \
-      inter-font noto-fonts noto-fonts-emoji papirus-icon-theme ttf-dejavu \
-      rsync jq playerctl kitty thunar zenity wtype ffmpeg imagemagick fastfetch curl \
+      inotify-tools \
+      inter-font noto-fonts-emoji ttf-dejavu adwaita-icon-theme \
+      rsync jq playerctl kitty thunar zenity wtype ffmpeg imagemagick curl \
       firefox sddm uwsm"
     DESKTOP_NAME="Hyprland + MacShell"
     ;;
   4)
-    DESKTOP_PKGS="plasma-meta konsole dolphin firefox sddm papirus-icon-theme xorg-xwayland python-dbus python-numpy plasma5support python-pillow python-magic pybind11 imagemagick"
+    DESKTOP_PKGS="plasma-desktop plasma-nm plasma-pa kscreen xdg-desktop-portal-kde konsole dolphin firefox sddm xorg-xwayland python-dbus python-numpy plasma5support python-pillow python-magic pybind11 imagemagick"
     DESKTOP_NAME="KDE Plasma (By Alip)"
     ;;
   5)
-    DESKTOP_PKGS="noctalia kitty rofi xorg-xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
+    DESKTOP_PKGS="noctalia wlroots0.20 scenefx kitty rofi xorg-xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
       polkit grim slurp wl-clipboard cliphist libnotify brightnessctl upower playerctl \
-      noto-fonts noto-fonts-emoji ttf-dejavu papirus-icon-theme \
-      htop fastfetch curl jq python \
+      noto-fonts-emoji ttf-dejavu adwaita-icon-theme \
       sddm"
     DESKTOP_NAME="MangoWM + Noctalia"
     ;;
   6)
     DESKTOP_PKGS="xorg-server xorg-xinit xorg-xrandr xorg-xrdb xorg-xset xorg-xsetroot \
       xf86-input-libinput xf86-video-vesa dmenu kitty xdg-utils xdg-user-dirs \
-      firefox htop fastfetch curl jq \
-      noto-fonts noto-fonts-emoji ttf-dejavu papirus-icon-theme"
+      firefox \
+      noto-fonts-emoji ttf-dejavu adwaita-icon-theme"
     DESKTOP_NAME="DWM"
     ;;
   7)
     DESKTOP_PKGS="wlroots0.20 xorg-xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs \
       polkit kitty fuzzel \
-      firefox htop fastfetch curl jq \
-      noto-fonts noto-fonts-emoji ttf-dejavu papirus-icon-theme"
+      firefox \
+      noto-fonts-emoji ttf-dejavu adwaita-icon-theme"
     DESKTOP_NAME="DWL"
     ;;
   *)
@@ -226,7 +225,10 @@ if [[ "$DESKTOP_CHOICE" == "3" ]]; then
   printf "Enable Bluetooth? [Y/n]: "
   read -r KAN_BT
   KAN_BT="${KAN_BT:-y}"
-  [[ "${KAN_BT,,}" == "y" ]] && ENABLE_BT="y"
+  if [[ "${KAN_BT,,}" == "y" ]]; then
+    ENABLE_BT="y"
+    DESKTOP_PKGS="$DESKTOP_PKGS bluez bluez-utils"
+  fi
 fi
 
 echo
@@ -421,10 +423,20 @@ if [[ -n "$EFI_PART" ]]; then
 fi
 
 echo ">>> Installing the base system + $DESKTOP_NAME ..."
-BASE_PKGS="base linux linux-firmware sudo networkmanager wpa_supplicant ca-certificates grub \
-  vim nano less man-db bash-completion base-devel git os-prober pciutils fuse3 reflector \
-  pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils \
-  zram-generator"
+# Split firmware packages: everything the `linux-firmware` meta pulls except the 104 MB
+# NVIDIA firmware (unused by the proprietary driver) and 212 MB Qualcomm firmware.
+BASE_PKGS="base linux \
+  linux-firmware-amd linux-firmware-amdgpu linux-firmware-atheros linux-firmware-broadcom \
+  linux-firmware-cirrus linux-firmware-intel linux-firmware-mediatek linux-firmware-other \
+  linux-firmware-radeon linux-firmware-realtek linux-firmware-ti \
+  sudo networkmanager wpa_supplicant ca-certificates grub \
+  nano less git os-prober pciutils fuse3 zram-generator"
+
+# PipeWire is only useful when there is a desktop; keep TTY-only installs lean
+AUDIO_PKGS=""
+if [[ "$DESKTOP_CHOICE" != "2" ]]; then
+  AUDIO_PKGS="pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber alsa-utils"
+fi
 
 # CPU microcode (fixes CPU security/stability bugs)
 if grep -q GenuineIntel /proc/cpuinfo; then
@@ -439,7 +451,7 @@ if [[ "$BOOT_MODE" == "UEFI" ]]; then
   BASE_PKGS="$BASE_PKGS efibootmgr dosfstools"
 fi
 
-pacstrap -K /mnt $BASE_PKGS $DESKTOP_PKGS $GPU_PKGS $UCODE_PKGS
+pacstrap -K /mnt $BASE_PKGS $AUDIO_PKGS $DESKTOP_PKGS $GPU_PKGS $UCODE_PKGS
 
 echo ">>> Installing kanebo-fetch..."
 mkdir -p /mnt/usr/local/bin /mnt/etc/profile.d
@@ -504,12 +516,6 @@ if [[ -f /usr/share/backgrounds/kanebo-dark.jpg ]]; then
   cp -f /usr/share/backgrounds/kanebo-dark.jpg /mnt/usr/share/backgrounds/kanebo-dark.jpg
 fi
 
-# Bring the MacShell source into the target so it can be installed from inside the chroot (offline)
-if [[ -d /usr/share/kanebo/MacShell ]]; then
-  install -d -m 755 /mnt/usr/share/kanebo
-  cp -a /usr/share/kanebo/MacShell /mnt/usr/share/kanebo/MacShell
-fi
-
 # Bring the Kanebo logo/branding into the target (About window, icons)
 if [[ -d /usr/share/kanebo/branding ]]; then
   install -d -m 755 /mnt/usr/share/kanebo
@@ -525,22 +531,36 @@ if [[ -f /usr/share/icons/hicolor/256x256/apps/kanebo-icon.png ]]; then
   cp -f /usr/share/icons/hicolor/256x256/apps/kanebo-icon.png /mnt/usr/share/icons/hicolor/256x256/apps/
 fi
 
-# Prebuilt AUR helper (yay-bin) so the AUR works without building anything
+# Prebuilt packages (yay + the suckless/Material You packages for this desktop)
 if [[ -d /usr/share/kanebo/packages ]]; then
   install -d -m 755 /mnt/usr/share/kanebo
   cp -a /usr/share/kanebo/packages /mnt/usr/share/kanebo/packages
 fi
 
-# Extra wallpapers (MacTahoe)
-if [[ -d /usr/share/kanebo/wallpapers ]]; then
-  install -d -m 755 /mnt/usr/share/kanebo
-  cp -a /usr/share/kanebo/wallpapers /mnt/usr/share/kanebo/wallpapers
+# Desktop-specific source files, copied only when that desktop needs them
+if [[ "$DESKTOP_CHOICE" == "3" ]]; then
+  if [[ -d /usr/share/kanebo/MacShell ]]; then
+    install -d -m 755 /mnt/usr/share/kanebo
+    cp -a /usr/share/kanebo/MacShell /mnt/usr/share/kanebo/MacShell
+  fi
+  if [[ -d /usr/share/kanebo/fonts ]]; then
+    install -d -m 755 /mnt/usr/share/kanebo
+    cp -a /usr/share/kanebo/fonts /mnt/usr/share/kanebo/fonts
+  fi
+  # Extra wallpapers (MacTahoe)
+  if [[ -d /usr/share/kanebo/wallpapers ]]; then
+    install -d -m 755 /mnt/usr/share/kanebo
+    cp -a /usr/share/kanebo/wallpapers /mnt/usr/share/kanebo/wallpapers
+  fi
+  # Bundled Bibata cursor theme (extracted by the Hyprland + MacShell setup)
+  if [[ -d /usr/share/kanebo/themes ]]; then
+    install -d -m 755 /mnt/usr/share/kanebo
+    cp -a /usr/share/kanebo/themes /mnt/usr/share/kanebo/themes
+  fi
 fi
-
-# Bundled Bibata cursor theme (extracted by the Hyprland + MacShell setup)
-if [[ -d /usr/share/kanebo/themes ]]; then
+if [[ "$DESKTOP_CHOICE" == "4" && -d /usr/share/kanebo/Katerial ]]; then
   install -d -m 755 /mnt/usr/share/kanebo
-  cp -a /usr/share/kanebo/themes /mnt/usr/share/kanebo/themes
+  cp -a /usr/share/kanebo/Katerial /mnt/usr/share/kanebo/Katerial
 fi
 
 arch-chroot /mnt /bin/bash <<'CHROOT_EOF'
@@ -595,20 +615,11 @@ if (( ${#KDE_MY_PKGS[@]} > 0 )); then
 fi
 
 systemctl enable NetworkManager
-systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
+if [[ "$DESKTOP_CHOICE" != "2" ]]; then
+  systemctl --global enable pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
+fi
 systemctl enable systemd-timesyncd
 systemctl enable fstrim.timer
-
-# Keep the pacman mirrors fast: reflector picks the fastest nearby mirrors weekly
-install -d -m 755 /etc/xdg/reflector
-cat > /etc/xdg/reflector/reflector.conf <<'REFL_EOF'
---country Indonesia,Singapore,Malaysia
---protocol https
---latest 10
---sort rate
---save /etc/pacman.d/mirrorlist
-REFL_EOF
-systemctl enable reflector.timer
 
 # zram as swap (useful on machines with little RAM)
 cat > /etc/systemd/zram-generator.conf <<'ZRAM_EOF'
@@ -827,7 +838,7 @@ background_opacity 0.65
 window_padding_width 12
 hide_window_decorations yes
 confirm_os_window_close 0
-font_family Noto Sans Mono
+font_family DejaVu Sans Mono
 font_size 11
 KITTY_EOF
 
@@ -909,27 +920,24 @@ GTK_EOF
     printf '\n# VirtualBox: use llvmpipe (the VMSVGA EGL cannot create a surface)\nexport LIBGL_ALWAYS_SOFTWARE=1\n' >> "/home/$KAN_USER/.config/macshell/env"
     chown "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macshell/env"
 
-    # VirtualBox renders on the CPU: turn off the heaviest MacShell features
+    # VirtualBox renders on the CPU: turn off the heaviest MacShell features.
+    # Use jq (already installed for MacShell) instead of python3 to keep the target small.
     install -d -m 755 -o "$KAN_USER" -g "$KAN_USER" \
       "/home/$KAN_USER/.config/macdock" "/home/$KAN_USER/.config/macbar"
-    HOME="/home/$KAN_USER" python3 - <<'PY'
-import json, os
-home = os.environ["HOME"]
-def merge(path, data):
-    cur = {}
-    try:
-        with open(path) as f:
-            cur = json.load(f)
-    except Exception:
-        pass
-    cur.update(data)
-    with open(path, "w") as f:
-        json.dump(cur, f, indent=2)
-merge(home + "/.config/macdock/settings.json",
-      {"windowCapture": False, "showThumbs": False, "magnificationEnabled": False})
-merge(home + "/.config/macbar/settings.json",
-      {"glassRealtime": False, "reduceMotion": True})
-PY
+    for spec in \
+      "macdock/settings.json:{\"windowCapture\":false,\"showThumbs\":false,\"magnificationEnabled\":false}" \
+      "macbar/settings.json:{\"glassRealtime\":false,\"reduceMotion\":true}"; do
+      rel="${spec%%:*}"
+      patch="${spec#*:}"
+      cfg="/home/$KAN_USER/.config/$rel"
+      [[ -f "$cfg" ]] || printf '{}\n' > "$cfg"
+      tmp="$(mktemp)"
+      if jq --argjson patch "$patch" '. + $patch' "$cfg" > "$tmp"; then
+        mv "$tmp" "$cfg"
+      else
+        rm -f "$tmp"
+      fi
+    done
     chown -R "$KAN_USER:$KAN_USER" "/home/$KAN_USER/.config/macdock" "/home/$KAN_USER/.config/macbar"
   fi
 
@@ -1138,8 +1146,8 @@ KMUC_EOF
     kwriteconfig6 --file "$KAN_CONF/kwinrc" --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
     kwriteconfig6 --file "$KAN_CONF/kwinrc" --group org.kde.kdecoration2 --key theme __aurorae__svg__Katerial
   fi
-  # Colorful Papirus icons that fit the dark background
-  kwriteconfig6 --file "$KAN_CONF/kdeglobals" --group Icons --key Theme Papirus
+  # Breeze Dark icons (already shipped with Plasma, no extra icon theme needed)
+  kwriteconfig6 --file "$KAN_CONF/kdeglobals" --group Icons --key Theme breeze-dark
 
   # Instant animations (no window/menu animation delays)
   kwriteconfig6 --file "$KAN_CONF/kdeglobals" --group KDE --key AnimationDurationFactor 0
@@ -1186,6 +1194,11 @@ OSREL_EOF
 
 printf 'Kanebo Linux \n \l\n' > /etc/issue
 
+AUDIO_MOTD="- Audio: PipeWire."
+if [[ "$DESKTOP_CHOICE" == "2" ]]; then
+  AUDIO_MOTD=""
+fi
+
 cat > /etc/motd <<MOTD_EOF
 
 Welcome to Kanebo Rolling!
@@ -1193,7 +1206,7 @@ Welcome to Kanebo Rolling!
 - Mode: $INSTALL_MODE_NAME
 - Desktop: $DESKTOP_NAME
 - Network: NetworkManager (nmcli / nmtui).
-- Audio: PipeWire.
+$AUDIO_MOTD
 
 MOTD_EOF
 
@@ -1218,6 +1231,17 @@ else
 fi
 
 grub-mkconfig -o /boot/grub/grub.cfg
+
+# Clean up installer leftovers and caches so the installed system stays small
+rm -rf /usr/share/kanebo/MacShell /usr/share/kanebo/packages /usr/share/kanebo/themes \
+       /usr/share/kanebo/wallpapers /usr/share/kanebo/fonts /usr/share/kanebo/Katerial 2>/dev/null || true
+rm -f "/home/$KAN_USER/.cache/kanebo-macshell-install.log" 2>/dev/null || true
+find /var/cache/pacman/pkg -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+find /tmp /var/tmp -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+orphans=$(pacman -Qtdq 2>/dev/null || true)
+if [[ -n "$orphans" ]]; then
+  pacman -Rns --noconfirm $orphans >/dev/null 2>&1 || true
+fi
 rm -f /root/kanebo-install.env
 CHROOT_EOF
 
