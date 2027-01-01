@@ -5,7 +5,7 @@ cara build, cara rilis, dan cara update.
 
 ## Status
 
-- Rilis terakhir: **v1.22**; kandidat **v1.23** sudah diuji lokal (belum di-push). Lihat halaman [Releases](https://github.com/raihansosis-blip/kanebo-os/releases).
+- Rilis terakhir: **v1.23** (lihat halaman [Releases](https://github.com/raihansosis-blip/kanebo-os/releases)).
 - Yang sudah diuji (di QEMU/OVMF): boot BIOS + UEFI, instalasi bersih untuk opsi KDE,
   MangoWM + Noctalia, dan TTY; instalasi dualboot Windows (GRUB mendeteksi dan me-chainload Windows).
 - Sudah diuji di **hardware asli** (ThinkPad X280, Intel i7-8650U, 21 Des 2026): semua 5 opsi
